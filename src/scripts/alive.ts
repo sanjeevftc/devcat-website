@@ -615,7 +615,392 @@ function initTitleWindow(motion: boolean) {
   });
 }
 
+/* The 404 cat's eyes stay on the falling box. The box falls by CSS, so this only ever reads where it
+   is. Once it has landed nothing changes, so the loop ends, and only a resize can move the box again. */
+function initBoxWatch() {
+  const cat = document.querySelector<SVGSVGElement>('[data-box-watcher]');
+  const box = document.querySelector<HTMLElement>('[data-watched-box]');
+  if (!cat || !box) return;
+
+  const TRAVEL = 1; // the calm 2x2 pupil touches the edge of the 4x4 iris here, in the eye's own units
+  const plate = box.firstElementChild!;
+
+  // Stiff and critically damped: a lag of about two hundredths of a second, with no overshoot
+  const eyes = [...cat.querySelectorAll<SVGGElement>('.eye')].map((eye) => ({
+    eye,
+    pupil: eye.querySelector<SVGRectElement>('.pupil')!,
+    x: new Spring(0, 2400, 98),
+    y: new Spring(0, 2400, 98),
+  }));
+
+  // Scaled by the longer side rather than normalised, so the pupil travels the iris's square, right into its corners
+  const aim = () => {
+    const target = plate.getBoundingClientRect();
+    return eyes.map(({ eye }) => {
+      const from = eye.getBoundingClientRect();
+      const dx = target.left + target.width / 2 - (from.left + from.width / 2);
+      const dy = target.top + target.height / 2 - (from.top + from.height / 2);
+      const longest = Math.max(Math.abs(dx), Math.abs(dy)) || 1;
+      return { x: (dx / longest) * TRAVEL, y: (dy / longest) * TRAVEL };
+    });
+  };
+
+  // The eyes start on the box already, rather than swinging over to it during the opening pause
+  aim().forEach(({ x, y }, i) => {
+    eyes[i].x.value = x;
+    eyes[i].y.value = y;
+  });
+
+  let falling = true;
+
+  const tick: Tick = (dt) => {
+    const targets = aim();
+    let moving = false;
+    eyes.forEach(({ pupil, x, y }, i) => {
+      x.target = targets[i].x;
+      y.target = targets[i].y;
+      const a = x.step(dt);
+      const b = y.step(dt);
+      if (a || b) moving = true;
+      pupil.style.translate = `${x.value}px ${y.value}px`;
+    });
+    return falling || moving;
+  };
+
+  // Finished also covers the tab being in the background when it lands
+  Promise.allSettled(box.getAnimations({ subtree: true }).map((animation) => animation.finished)).then(() => (falling = false));
+
+  addEventListener('resize', () => run(tick));
+  run(tick);
+}
+
+/* The footer's asteroid belt: square pixels orbiting the wordmark, passing behind it and then in front */
+function initFooterAura(motion: boolean) {
+  const footer = document.querySelector<HTMLElement>('.footer');
+  const mark = document.querySelector<HTMLElement>('[data-aura]');
+  const word = mark?.querySelector<HTMLElement>('[data-aura-word]');
+  const backCanvas = mark?.querySelector<HTMLCanvasElement>('[data-aura-back]');
+  const frontCanvas = mark?.querySelector<HTMLCanvasElement>('[data-aura-front]');
+  const back = backCanvas?.getContext('2d');
+  const front = frontCanvas?.getContext('2d');
+  if (!footer || !mark || !word || !backCanvas || !frontCanvas || !back || !front) return;
+  const cat = mark.querySelector<SVGSVGElement>('[data-cat]');
+
+  const MAX_PIXELS = 300;
+  const TILT = (-3 * Math.PI) / 180; // right end up: the back run clears the letters over CAT and sinks behind them under the cat
+  const COS = Math.cos(TILT);
+  const SIN = Math.sin(TILT);
+  // Below 1 these square the ellipse off into a superellipse. The word is a long block, and a true
+  // ellipse wide enough to reach its ends would cut straight through its corners.
+  const SQUARE_X = 0.68;
+  const SQUARE_Y = 0.78;
+  const BASE_ANGULAR_SPEED = (Math.PI * 2) / 110; // a lap takes about two minutes at the core
+  const SPRING = 13;
+  const DAMPING = 3; // well under critical, so a pushed pixel overshoots home and drifts back
+  const PUSH = 2400;
+  const HALO = 1; // the near side's keyline, see below
+
+  // Seeded so the composition is the same on every load: density and the still frame were tuned by eye
+  let seed = 0x0de7ca7;
+  const random = () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let n = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    n = (n + Math.imul(n ^ (n >>> 7), 61 | n)) ^ n;
+    return ((n ^ (n >>> 14)) >>> 0) / 4294967296;
+  };
+  const gauss = () => (random() + random() + random() + random() - 2) / 2; // roughly -1..1, peaked at 0
+
+  type Pixel = ReturnType<typeof makePixel>;
+  function makePixel(rank: number) {
+    // A dense core with a loose scatter, in units of the band width set in fit()
+    const offset = random() < 0.78 ? gauss() * 0.6 : gauss() * 2.6;
+    const roll = random();
+    const colour = roll < 0.06 ? 2 : roll < 0.62 ? 0 : 1; // accent, ink, and the eye colour as rare glints
+    // Power law: mostly 2s and 3s, up to 6, and a very few boulders. Glints stay small.
+    const boulder = colour !== 2 && random() < 0.022;
+    const size = boulder ? 8 + random() * 3 : 2 + Math.pow(random(), 2.4) * (colour === 2 ? 2 : 4.4);
+    return {
+      rank, // the order pixels switch on as width grows. Set before sorting by colour.
+      colour,
+      offset,
+      size,
+      phase: random() * Math.PI * 2,
+      // Loosely Keplerian: the inner edge overtakes the outer, so the belt never turns as a rigid ring
+      speed: BASE_ANGULAR_SPEED * Math.pow(1 + offset * 0.22, -1.5) * (0.82 + random() * 0.36),
+      wobble: 0.15 + random() * 0.85,
+      wobbleRate: 0.15 + random() * 0.3,
+      wobblePhase: random() * Math.PI * 2,
+      alpha: 0.72 + random() * 0.28,
+      twinkle: colour === 2 ? 0.4 : 0.1,
+      twinkleRate: 0.4 + random() * 0.8,
+      mass: boulder ? 2.6 : 0.8 + size * 0.14, // the big ones shrug off the cursor a little
+      dx: 0,
+      dy: 0,
+      vx: 0,
+      vy: 0,
+      // What is on the canvas now, so only that gets cleared
+      drawnX: 0,
+      drawnY: 0,
+      drawnSize: 0,
+      drawnOn: back,
+      nextX: 0,
+      nextY: 0,
+      nextSize: 0,
+      nextAlpha: 0,
+      nextOn: back,
+    };
+  }
+
+  const pixels: Pixel[] = [];
+  for (let i = 0; i < MAX_PIXELS; i++) pixels.push(makePixel(i));
+  // Grouped by colour so each frame changes fillStyle a handful of times, not hundreds
+  pixels.sort((a, b) => a.colour - b.colour);
+
+  let colours = ['', '', ''];
+  let count = 0;
+  let sizeScale = 1;
+  let width = 0;
+  let height = 0;
+  let originX = 0; // the canvases' top left, relative to the document
+  let originY = 0;
+  let centreX = 0;
+  let centreY = 0;
+  let radiusX = 0;
+  let radiusY = 0;
+  let band = 0;
+  let wobbleSize = 0;
+  let catX = 0;
+  let catY = 0;
+  let catRadius = 0;
+  let pushRadius = 0;
+  let time = 0;
+
+  // Everything is derived from the measured word, and pixels only hold normalised values, so a resize
+  // refits the belt without reseeding it
+  const fit = () => {
+    const box = mark.getBoundingClientRect();
+    const footerBox = footer.getBoundingClientRect();
+    const wordBox = word.getBoundingClientRect();
+    const em = parseFloat(getComputedStyle(mark).fontSize);
+
+    width = Math.ceil(footerBox.width);
+    height = Math.ceil(box.height);
+
+    // Edge to edge across the footer, not just the wordmark's gutters, so pixels can round the ends
+    [backCanvas, frontCanvas].forEach((canvas) => {
+      canvas.style.left = `${footerBox.left - box.left}px`;
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      // One backing pixel per CSS pixel, scaled up by image-rendering: pixelated. Still hard-edged on
+      // any display, with a quarter of the pixels to composite on retina, where a full-width canvas
+      // at device resolution halved the frame rate in testing. Also wipes the canvas, so callers redraw.
+      canvas.width = width;
+      canvas.height = height;
+    });
+    pixels.forEach((p) => (p.drawnSize = 0));
+
+    originX = footerBox.left + window.scrollX;
+    originY = box.top + window.scrollY;
+
+    // Same font metrics as .perch-cat: cap height runs from 0.184em to 0.984em below the word's box
+    // top. The word is a solid block, so a belt through its middle would just vanish behind it. The
+    // far side instead clears the cap line to stay in sight, and the near side runs along the feet of
+    // the letters, half over them and half under, so it crosses them without touching what they say.
+    const capTop = wordBox.top - box.top + 0.184 * em;
+    const baseline = wordBox.top - box.top + 0.984 * em;
+    centreX = wordBox.left + wordBox.width / 2 - footerBox.left;
+    centreY = (capTop + baseline) / 2 - 0.015 * em;
+    radiusX = wordBox.width / 2 + 0.02 * em;
+    radiusY = (baseline - capTop) / 2 + 0.015 * em;
+    band = 0.05 * em;
+    wobbleSize = 0.012 * em;
+
+    if (cat) {
+      const catBox = cat.getBoundingClientRect();
+      catX = catBox.left + catBox.width / 2 - footerBox.left;
+      catY = catBox.top + catBox.height / 2 - box.top;
+      catRadius = catBox.width * 0.85;
+    }
+
+    count = Math.max(80, Math.min(MAX_PIXELS, Math.round(width / 4.5)));
+    sizeScale = Math.max(0.7, Math.min(1, width / 1000));
+    pushRadius = Math.max(140, Math.min(260, width * 0.16));
+
+    const style = getComputedStyle(mark);
+    colours = ['--accent', '--ink', '--eye', '--bg'].map((name) => style.getPropertyValue(name).trim());
+    colours.push(`color-mix(in srgb, ${colours[1]} 55%, ${colours[3]})`);
+  };
+
+  // Cursor, in viewport coordinates, because the page can scroll under a resting mouse
+  let pointerX = 0;
+  let pointerY = 0;
+  let pointerOn = false;
+  let pressure = 0; // eases in and out so a cursor arriving doesn't kick the belt
+
+  const render = (h: number) => {
+    time += h;
+    pressure += ((pointerOn ? 1 : 0) - pressure) * Math.min(1, h * 9);
+    const pushing = pressure > 0.01;
+    const mx = pushing ? pointerX - originX + window.scrollX : 0;
+    const my = pushing ? pointerY - originY + window.scrollY : 0;
+    const reach = pushRadius * pushRadius;
+    const catReach = catRadius * catRadius * 2.25;
+
+    for (let i = 0; i < MAX_PIXELS; i++) {
+      const p = pixels[i];
+      if (p.rank >= count) {
+        if (p.drawnSize) p.drawnOn.clearRect(p.drawnX - HALO, p.drawnY - HALO, p.drawnSize + HALO * 2, p.drawnSize + HALO * 2);
+        p.drawnSize = 0;
+        p.nextSize = 0;
+        continue;
+      }
+
+      const angle = p.phase + time * -p.speed; // the front pass runs left to right
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
+      const reachX = radiusX + p.offset * band;
+      const reachY = radiusY + p.offset * band * 0.8;
+      const ox = reachX * (cos < 0 ? -1 : 1) * Math.pow(Math.abs(cos), SQUARE_X);
+      const oy =
+        reachY * (sin < 0 ? -1 : 1) * Math.pow(Math.abs(sin), SQUARE_Y) +
+        p.wobble * wobbleSize * Math.sin(time * p.wobbleRate + p.wobblePhase);
+      const homeX = centreX + ox * COS - oy * SIN;
+      const homeY = centreY + ox * SIN + oy * COS;
+
+      // Displacement is its own little spring on top of the orbit, so the orbit carries on underneath
+      if (h > 0) {
+        let ax = -SPRING * p.dx - DAMPING * p.vx;
+        let ay = -SPRING * p.dy - DAMPING * p.vy;
+        if (pushing) {
+          const fromX = homeX + p.dx - mx;
+          const fromY = homeY + p.dy - my;
+          const d2 = fromX * fromX + fromY * fromY;
+          if (d2 < reach && d2 > 1) {
+            const d = Math.sqrt(d2);
+            const fall = 1 - d / pushRadius;
+            const force = (PUSH * pressure * fall * fall * (pushRadius / 220)) / (p.mass * d);
+            ax += fromX * force;
+            ay += fromY * force;
+          }
+        }
+        p.vx += ax * h;
+        p.vy += ay * h;
+        p.dx += p.vx * h;
+        p.dy += p.vy * h;
+      }
+
+      const x = homeX + p.dx;
+      const y = homeY + p.dy;
+      const near = (sin + 1) / 2; // 0 at the far side of the orbit, 1 at the near side
+      let alpha = p.alpha * (0.62 + 0.38 * near) * (1 - p.twinkle + p.twinkle * Math.sin(time * p.twinkleRate + p.phase));
+
+      // The perched cat keeps clear air around it: the belt dissolves as it goes past
+      const toCatX = x - catX;
+      const toCatY = y - catY;
+      const catD2 = toCatX * toCatX + toCatY * toCatY;
+      if (catD2 < catReach) alpha *= Math.max(0, Math.sqrt(catD2) / catRadius - 1) * 2;
+
+      // Whole pixels only, which is what keeps every square crisp
+      const size = Math.max(1, Math.round(p.size * sizeScale * (0.84 + 0.26 * near)));
+      p.nextX = Math.round(x - size / 2);
+      p.nextY = Math.round(y - size / 2);
+      p.nextSize = size;
+      p.nextAlpha = alpha;
+      p.nextOn = sin > 0 ? front : back;
+
+      if (p.drawnSize) p.drawnOn.clearRect(p.drawnX - HALO, p.drawnY - HALO, p.drawnSize + HALO * 2, p.drawnSize + HALO * 2);
+    }
+
+    // Clearing came first in its own pass, so that no pixel wipes a neighbour drawn this frame. A
+    // rect per pixel beats clearing two canvases the size of a retina viewport, every frame.
+    // Purple and teal are close in value, so the near side gets a keyline in the background colour. It
+    // cuts each pixel out of the letters behind it, and over the empty background it can't be seen. All
+    // of them go first, so none clips a neighbour.
+    front.fillStyle = colours[3];
+    for (let i = 0; i < MAX_PIXELS; i++) {
+      const p = pixels[i];
+      if (!p.nextSize || p.nextAlpha <= 0.01 || p.nextOn !== front) continue;
+      front.globalAlpha = p.nextAlpha;
+      front.fillRect(p.nextX - HALO, p.nextY - HALO, p.nextSize + HALO * 2, p.nextSize + HALO * 2);
+    }
+
+    let current = -1;
+    for (let i = 0; i < MAX_PIXELS; i++) {
+      const p = pixels[i];
+      if (!p.nextSize || p.nextAlpha <= 0.01) {
+        p.drawnSize = 0;
+        continue;
+      }
+      if (p.colour !== current) {
+        current = p.colour;
+        back.fillStyle = colours[current];
+        // Ink on the ink letters would leave only the keyline, a hollow box, so up close it's dimmed
+        front.fillStyle = colours[current === 1 ? 4 : current];
+      }
+      p.nextOn.globalAlpha = p.nextAlpha;
+      p.nextOn.fillRect(p.nextX, p.nextY, p.nextSize, p.nextSize);
+      p.drawnX = p.nextX;
+      p.drawnY = p.nextY;
+      p.drawnSize = p.nextSize;
+      p.drawnOn = p.nextOn;
+    }
+  };
+
+  let visible = false;
+  let running = false;
+  const tick = (dt: number) => {
+    if (!visible) {
+      running = false;
+      return false;
+    }
+    render(Math.min(dt, 1 / 30)); // tighter than the loop's own cap, as the springs need small steps
+    return true;
+  };
+
+  // Text must be its real size before the belt can fit it
+  document.fonts.ready.then(() => {
+    fit();
+    render(0); // also the whole effect under reduced motion: one still frame
+
+    new ResizeObserver(() => {
+      if (Math.ceil(footer.getBoundingClientRect().width) === width && Math.ceil(mark.getBoundingClientRect().height) === height) return;
+      fit();
+      render(0);
+    }).observe(mark);
+
+    if (!motion) return;
+
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible && !running) {
+        // Content above may have changed height since the last fit
+        const box = mark.getBoundingClientRect();
+        originY = box.top + window.scrollY;
+        running = true;
+        run(tick);
+      }
+    }).observe(mark);
+
+    // On the footer, not the canvases, which ignore the pointer. Passive, so a touch can still scroll:
+    // the browser cancels the pointer as it takes over, and the pixels just get a brief shove.
+    const onPointer = (event: PointerEvent) => {
+      pointerX = event.clientX;
+      pointerY = event.clientY;
+      pointerOn = true;
+      if (event.pointerType === 'touch') pressure = 1; // no time to ease in under a tap
+    };
+    const offPointer = () => {
+      pointerOn = false;
+    };
+    footer.addEventListener('pointerdown', onPointer, { passive: true });
+    footer.addEventListener('pointermove', onPointer, { passive: true });
+    footer.addEventListener('pointerleave', offPointer, { passive: true });
+    footer.addEventListener('pointercancel', offPointer, { passive: true });
+  });
+}
+
 const motionAllowed = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+initFooterAura(motionAllowed);
 initTitleWindow(motionAllowed);
 
 if (motionAllowed) {
@@ -623,4 +1008,5 @@ if (motionAllowed) {
   initLetters();
   initTicker();
   initKeys();
+  initBoxWatch();
 }

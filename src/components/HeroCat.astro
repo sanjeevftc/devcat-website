@@ -1,12 +1,15 @@
 ---
 // Decorative cat behind the homepage headline. Same shape as Cat.astro and public/favicon.svg.
 // Blinks on its own and ears twitch on hover, in CSS. The gaze, face and ear lean come from src/scripts/alive.ts.
+// Above the head line the ears match the other cats exactly. The part hidden under the head has its
+// outer corner cut off: a skew about y=11 swings everything below that line the opposite way, and the
+// square corner of Cat.astro's path would poke out past the side of the head when a tip leans inward.
 ---
 
 <svg class="hero-cat" viewBox="5 5 22 22" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" data-hero-cat>
   <g class="cat">
-    <g class="ear-lean"><path class="ear" d="M5 5l7 6v1H5z"></path></g>
-    <g class="ear-lean"><path class="ear ear--right" d="M27 5l-7 6v1h7z"></path></g>
+    <g class="ear-lean"><path class="ear" d="M5 5l7 6v1H6l-1-1z"></path></g>
+    <g class="ear-lean"><path class="ear ear--right" d="M27 5l-7 6v1h6l1-1z"></path></g>
     <rect class="head" x="5" y="11" width="22" height="16"></rect>
     <g class="face">
       <g class="wake">
@@ -39,10 +42,11 @@
     pointer-events: none;
   }
 
-  /* Pivots on the ear's base, so the base stays joined to the head */
+  /* Both ear transforms pivot on the head's top line: y=11, which is 6/7 down the ear's box (y 5 to 12).
+     Skew and scaleY leave that line where it is, so the join with the head cannot move. */
   .ear-lean {
     transform-box: fill-box;
-    transform-origin: 50% 100%;
+    transform-origin: 50% calc(100% * 6 / 7);
   }
 
   .ear,
@@ -58,11 +62,13 @@
   }
 
   .ear {
-    transform-origin: 50% 100%;
-    animation: cat-twitch 0.6s var(--ease-out) 2.3s;
+    --flick: 1; /* Sign of a skew that swings this ear's tip outward, away from the other ear */
+    transform-origin: 50% calc(100% * 6 / 7);
+    animation: cat-twitch 0.7s var(--ease-out) 2.3s;
   }
 
   .ear--right {
+    --flick: -1;
     animation-delay: 2.4s;
   }
 
@@ -92,7 +98,7 @@
   }
 
   .cat:hover .ear {
-    animation: cat-twitch 0.6s var(--ease-out);
+    animation: cat-twitch 0.7s var(--ease-out);
   }
 
   /* Restarts the twitch on hover. Stated with the base so it overrides the opening's later delay. */
@@ -158,17 +164,18 @@
     }
   }
 
+  /* A flick, not a wobble: a fast snap outward that flattens the ear, a smaller rebound, then it settles */
   @keyframes cat-twitch {
-    25% {
-      transform: rotate(-9deg);
+    14% {
+      transform: skewX(calc(var(--flick) * 10deg)) scaleY(0.9);
     }
 
-    50% {
-      transform: rotate(7deg);
+    38% {
+      transform: skewX(calc(var(--flick) * -3.5deg)) scaleY(1.02);
     }
 
-    75% {
-      transform: rotate(-4deg);
+    62% {
+      transform: skewX(calc(var(--flick) * 1.2deg));
     }
   }
 </style>

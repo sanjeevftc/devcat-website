@@ -20,7 +20,11 @@ import { discordUrl } from '../data/site';
       </ul>
     </div>
   </div>
-  <p class="mark display" aria-hidden="true">d<span class="perch">e<Cat mood="awake" tone="accent" class="perch-cat" /></span>vcat</p>
+  <p class="mark display" aria-hidden="true" data-aura>
+    <canvas class="aura aura--back" data-aura-back></canvas>
+    <span data-aura-word>d<span class="perch">e<Cat mood="awake" tone="accent" class="perch-cat" /></span>vcat</span>
+    <canvas class="aura aura--front" data-aura-front></canvas>
+  </p>
 </footer>
 
 <style>
@@ -63,13 +67,36 @@ import { discordUrl } from '../data/site';
   }
 
   .mark {
+    /* A stacking context of its own, so the back canvas can sit behind the text without leaving it */
+    position: relative;
+    isolation: isolate;
     padding-top: 0.2em; /* room for the cat above the letters */
-    padding-bottom: 0.04em;
+    padding-bottom: 0.1em; /* room for the near side of the belt to pass under the letters */
     font-size: 37vw;
     font-weight: 800;
     line-height: 0.9;
     text-align: center;
     white-space: nowrap;
+  }
+
+  /* The orbit in initFooterAura (alive.ts) draws here, one canvas behind the word and one in front.
+     Empty and out of flow, so without JS they change nothing. The script widens them to the footer. */
+  .aura {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    image-rendering: pixelated;
+  }
+
+  .aura--back {
+    z-index: -1;
+  }
+
+  .aura--front {
+    z-index: 1;
   }
 
   /* The letter the cat sits on. Being inline, its box top is the font's ascender line. */

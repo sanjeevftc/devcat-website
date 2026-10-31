@@ -2,7 +2,7 @@
 // Small cat for shelves and scenes. Same shape as HeroCat.astro and public/favicon.svg.
 // data-cat hooks it into src/scripts/alive.ts: watch follows the cursor, stir wakes when it comes close.
 interface Props {
-  mood: 'asleep' | 'guilty' | 'awake' | 'peek';
+  mood: 'asleep' | 'surprised' | 'awake' | 'peek';
   /** neutral: light grey body (default). accent: dark mauve body like the hero cat. */
   tone?: 'neutral' | 'accent';
   class?: string;
@@ -24,6 +24,7 @@ const behaviour = mood === 'awake' || mood === 'peek' ? 'watch' : mood === 'asle
     <rect class="iris" x="18" y="16" width="4" height="4"></rect>
     <rect class="pupil" x="19" y="17" width="2" height="2"></rect>
   </g>
+  {mood === 'surprised' && <rect class="mouth" x="15" y="22.5" width="2" height="2"></rect>}
 </svg>
 
 <style>
@@ -108,13 +109,70 @@ const behaviour = mood === 'awake' || mood === 'peek' ? 'watch' : mood === 'asle
     }
   }
 
-  /* Guilty: half-lidded, looking down at what it just knocked over */
-  .cat--guilty .eye {
-    transform: scaleY(0.55);
+  /* Surprised: eyes wide, pupils shrunk, mouth open. The silhouette stays untouched. Each part starts
+     calm and pops at --startle-at, set by the scene to line up with whatever startled it. These are
+     from-only, so with animation off the cat is simply surprised. The pupil shrinks with `scale`,
+     leaving `transform` and `translate` free for whatever aims it. */
+  .cat--surprised {
+    animation: startle 0.5s linear var(--startle-at, 0s) both;
   }
 
-  .cat--guilty .pupil {
-    transform: translate(-0.6px, 0.8px);
+  .cat--surprised .eye {
+    transform: scale(1.4);
+    animation: eye-pop 0.32s var(--ease-out) var(--startle-at, 0s) both;
+  }
+
+  .cat--surprised .pupil {
+    scale: 0.62;
+    animation: pupil-shrink 0.22s var(--ease-out) var(--startle-at, 0s) both;
+  }
+
+  .mouth {
+    fill: var(--bg);
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: mouth-open 0.28s var(--ease-out) var(--startle-at, 0s) both;
+  }
+
+  /* A flinch: crouch, hop, land heavy, settle. Grows from the feet through .cat's transform-origin. */
+  @keyframes startle {
+    12% {
+      transform: scale(1.07, 0.9);
+    }
+
+    36% {
+      transform: translateY(-11%) scale(0.95, 1.07);
+    }
+
+    64% {
+      transform: scale(1.05, 0.95);
+    }
+
+    82% {
+      transform: scale(0.99, 1.01);
+    }
+  }
+
+  @keyframes eye-pop {
+    from {
+      transform: scale(1);
+    }
+
+    45% {
+      transform: scale(1.55);
+    }
+  }
+
+  @keyframes pupil-shrink {
+    from {
+      scale: 1;
+    }
+  }
+
+  @keyframes mouth-open {
+    from {
+      transform: scale(0);
+    }
   }
 
   @keyframes breathe {

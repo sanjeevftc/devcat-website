@@ -222,6 +222,22 @@ const headlineText = headline.map(({ word }) => word).join(' ');
     }
   }
 
+  /* One beat between the shelf and Community, not two stacked .section paddings. Most of it sits below
+     the shelf so the #community anchor lands with the dashed line hidden under the header, and the
+     16px above the label stays inside the section as room for the peeking cat at that landing. */
+  #apps {
+    padding-bottom: clamp(28px, calc(1.5vw + 24px), 46px);
+  }
+
+  #community {
+    padding-top: 16px;
+  }
+
+  /* The label belongs to its panel, so it sits closer to the plate than to the shelf above */
+  #community .section-head {
+    margin-bottom: clamp(24px, 2.4vw, 36px);
+  }
+
   .next {
     align-items: end;
     padding-top: clamp(20px, 2.6vw, 36px);
