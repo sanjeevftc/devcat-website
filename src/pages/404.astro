@@ -1,0 +1,85 @@
+---
+import Base from '../layouts/Base.astro';
+import Cat from '../components/Cat.astro';
+---
+
+<Base title="Not found — devcat" description="This page does not exist.">
+  <section class="section wrap lost">
+    <div>
+      <p class="label">Error 404</p>
+      <h1 class="display">The cat knocked this page off the shelf.</h1>
+      <a class="key" href="/">Back to the apps</a>
+    </div>
+
+    <div class="scene" aria-hidden="true">
+      <div class="shelf"></div>
+      <Cat mood="guilty" class="scene-cat" />
+      <div class="plate fallen"><span class="display">404</span></div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .lost {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(32px, 5vw, 80px);
+    align-items: center;
+  }
+
+  h1 {
+    max-width: 16ch;
+    margin-block: 1.5rem 2.5rem;
+    font-size: var(--step-3);
+  }
+
+  .scene {
+    position: relative;
+    aspect-ratio: 4 / 3;
+  }
+
+  /* The shelf: a solid edge with the same ruler ticks as the header */
+  .shelf {
+    position: absolute;
+    top: 38%;
+    right: 0;
+    left: 0;
+    height: 6px;
+    border-top: 1px solid var(--line-strong);
+    background: repeating-linear-gradient(to right, var(--line-strong) 0 1px, transparent 1px 12px);
+  }
+
+  .scene-cat {
+    position: absolute;
+    right: 12%;
+    bottom: 62%;
+    width: 28%;
+  }
+
+  .fallen {
+    position: absolute;
+    bottom: 8%;
+    left: 10%;
+    padding: 0.75rem 1.5rem;
+    font-size: var(--step-3);
+    transform: rotate(-12deg);
+    animation: drop 0.9s var(--ease-out) 0.3s both;
+  }
+
+  @keyframes drop {
+    from {
+      opacity: 0;
+      transform: translateY(-140%) rotate(0deg);
+    }
+  }
+
+  @media (max-width: 767px) {
+    .lost {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .scene {
+      max-width: 420px;
+    }
+  }
+</style>

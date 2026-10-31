@@ -1,0 +1,171 @@
+---
+import Base from '../layouts/Base.astro';
+import HeroCat from '../components/HeroCat.astro';
+import AppRow from '../components/AppRow.astro';
+import Cat from '../components/Cat.astro';
+import { apps } from '../data/apps';
+import { discordUrl } from '../data/site';
+
+// Community section copy. Edit these two freely.
+const communityTitle = 'Come hang out.';
+const communityBody = 'Feature ideas, bug reports, early builds. The Discord is where devcat gets made.';
+---
+
+<Base title="devcat — small apps for the annoying parts of your computer" description="devcat makes small quality-of-life apps for Mac and Windows. First up: openspace, a window manager.">
+  <section class="hero wrap">
+    <HeroCat />
+    <div class="hero-meta label reveal">
+      <span>Quality-of-life apps</span>
+      <span>Mac + Windows</span>
+    </div>
+    <h1 class="display reveal" style="--i:1">The <em>tools</em> you didn't know you needed.</h1>
+    <div class="hero-foot reveal" style="--i:2">
+      <p class="lede">devcat is a growing suite of qol apps for your computer</p>
+      <a class="key key--accent" href="#apps">Browse the apps ↓</a>
+    </div>
+  </section>
+
+  <section class="section wrap" id="apps">
+    <div class="section-head label">
+      <span><span class="num">[01]</span> Apps</span>
+      <span>{apps.length} on the shelf</span>
+    </div>
+    <div class="rows">
+      {apps.map((app, index) => <AppRow app={app} index={index} />)}
+      <div class="next">
+        <span class="label">{String(apps.length + 1).padStart(2, '0')}</span>
+        <span class="label">Next app. Not announced yet.</span>
+        <Cat mood="asleep" class="shelf-cat" />
+      </div>
+    </div>
+  </section>
+
+  <section class="section wrap" id="community">
+    <div class="section-head label">
+      <span class="head-label">
+        <span class="num">[02]</span> Community
+        <span class="peek" aria-hidden="true"><Cat mood="peek" class="peek-cat" /></span>
+      </span>
+    </div>
+    <div class="community">
+      <h2 class="display">{communityTitle}</h2>
+      <div class="community-foot">
+        <p class="lede">{communityBody}</p>
+        <a class="key key--accent" href={discordUrl} target="_blank" rel="noopener">Join the Discord →</a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .hero {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: clamp(32px, 5vw, 64px);
+    min-height: calc(100svh - var(--header-h) - 7px);
+    padding-block: clamp(24px, 3vw, 40px) clamp(32px, 4vw, 56px);
+  }
+
+  .hero-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .hero-meta,
+  h1,
+  .hero-foot {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Let the mouse reach the cat behind the text */
+  h1,
+  .hero-foot {
+    pointer-events: none;
+  }
+
+  .hero-foot .key {
+    pointer-events: auto;
+  }
+
+  h1 {
+    /* Narrow enough to break into three lines and stay clear of the cat's ears */
+    max-width: 12ch;
+    font-size: min(var(--step-4), 24svh);
+  }
+
+  h1 em {
+    color: var(--accent);
+    font-style: normal;
+  }
+
+  .hero-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: clamp(1.5rem, 3vw, 3rem);
+  }
+
+  .next {
+    display: grid;
+    grid-template-columns: 3.5rem auto minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: end;
+    padding-block: 1.5rem;
+    border-bottom: 1px dashed var(--line-strong);
+  }
+
+  /* Sits on the dashed shelf line right beside the text, holding the next spot */
+  .shelf-cat {
+    justify-self: start;
+    width: 2.75rem;
+    height: auto;
+    margin-bottom: -1px;
+  }
+
+  .community {
+    display: grid;
+    gap: clamp(24px, 3vw, 40px);
+  }
+
+  .community h2 {
+    max-width: 16ch;
+    font-size: var(--step-3);
+  }
+
+  .community-foot {
+    display: grid;
+    gap: 1.5rem;
+    justify-items: start;
+  }
+
+  /* A cat peeking over the section rule just past the label, above the headline */
+  .head-label {
+    position: relative;
+  }
+
+  .peek {
+    position: absolute;
+    bottom: -0.75rem; /* the section-head's padding, so the clip lands on the rule */
+    left: calc(100% + 1rem);
+    width: 3.5rem;
+    height: 2.45rem; /* top 70% of the cat: ears, forehead, eyes */
+    overflow: hidden;
+  }
+
+  .peek-cat {
+    width: 100%;
+    height: auto;
+  }
+
+  @media (max-width: 767px) {
+    .next {
+      grid-template-columns: 2.5rem auto minmax(0, 1fr);
+      gap: 0.75rem;
+    }
+  }
+</style>

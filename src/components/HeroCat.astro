@@ -1,0 +1,138 @@
+---
+// Decorative cat behind the homepage headline. Same shape as Cat.astro and public/favicon.svg.
+// Blinks on its own, pupils follow the cursor, ears twitch on hover.
+---
+
+<svg class="hero-cat" viewBox="5 5 22 22" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" data-hero-cat>
+  <g class="cat">
+    <path class="ear" d="M5 5l7 6v1H5z"></path>
+    <path class="ear ear--right" d="M27 5l-7 6v1h7z"></path>
+    <rect class="head" x="5" y="11" width="22" height="16"></rect>
+    <g class="eye">
+      <rect class="iris" x="10" y="16" width="4" height="4"></rect>
+      <rect class="pupil" x="11" y="17" width="2" height="2"></rect>
+    </g>
+    <g class="eye">
+      <rect class="iris" x="18" y="16" width="4" height="4"></rect>
+      <rect class="pupil" x="19" y="17" width="2" height="2"></rect>
+    </g>
+  </g>
+</svg>
+
+<script>
+  const cat = document.querySelector<SVGSVGElement>('[data-hero-cat]');
+
+  if (cat && matchMedia('(hover: hover)').matches) {
+    const eyes = [...cat.querySelectorAll<SVGGElement>('.eye')];
+    const pupils = [...cat.querySelectorAll<SVGRectElement>('.pupil')];
+    let frame = 0;
+
+    document.addEventListener('pointermove', (event) => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        eyes.forEach((eye, i) => {
+          const box = eye.getBoundingClientRect();
+          const dx = event.clientX - (box.left + box.width / 2);
+          const dy = event.clientY - (box.top + box.height / 2);
+          const distance = Math.hypot(dx, dy) || 1;
+          // At most 1 SVG unit of travel, which keeps the 2x2 pupil inside the 4x4 eye
+          const reach = Math.min(1, distance / 300);
+          pupils[i].style.transform = `translate(${(dx / distance) * reach}px, ${(dy / distance) * reach}px)`;
+        });
+      });
+    });
+  }
+</script>
+
+<style>
+  .hero-cat {
+    position: absolute;
+    right: var(--gutter);
+    bottom: 0;
+    z-index: 0;
+    height: 56%;
+    max-width: calc(100% - 2 * var(--gutter));
+    aspect-ratio: 1;
+    /* Only the painted cat responds to the mouse, not its bounding box */
+    pointer-events: none;
+  }
+
+  .ear,
+  .head,
+  .iris {
+    pointer-events: auto;
+  }
+
+  .ear,
+  .head {
+    fill: color-mix(in srgb, var(--bg) 78%, var(--accent));
+    transform-box: fill-box;
+  }
+
+  .ear {
+    transform-origin: 50% 100%;
+  }
+
+  .eye,
+  .pupil {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .eye {
+    animation: cat-blink 5s var(--ease-out) infinite;
+  }
+
+  .iris {
+    /* Softened because the headline can sit on top of it */
+    fill: color-mix(in srgb, var(--eye) 70%, var(--bg));
+  }
+
+  .pupil {
+    fill: var(--bg);
+    transition: transform 0.12s var(--ease-out);
+  }
+
+  .cat:hover .ear {
+    animation: cat-twitch 0.6s var(--ease-out);
+  }
+
+  .cat:hover .ear--right {
+    animation-delay: 0.1s;
+  }
+
+  @media (max-width: 767px) {
+    .hero-cat {
+      top: 3rem;
+      bottom: auto;
+      width: 62%;
+      height: auto;
+    }
+  }
+
+  @keyframes cat-blink {
+    0%,
+    6%,
+    100% {
+      transform: scaleY(1);
+    }
+
+    3% {
+      transform: scaleY(0.1);
+    }
+  }
+
+  @keyframes cat-twitch {
+    25% {
+      transform: rotate(-9deg);
+    }
+
+    50% {
+      transform: rotate(7deg);
+    }
+
+    75% {
+      transform: rotate(-4deg);
+    }
+  }
+</style>

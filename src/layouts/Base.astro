@@ -1,0 +1,37 @@
+---
+import '@fontsource-variable/big-shoulders-display';
+import '@fontsource-variable/geist';
+import '@fontsource-variable/geist-mono';
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  /** Re-tints the page content (not the header or footer), used by app pages. */
+  accent?: string;
+}
+
+const { title, description, accent } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#1e1e2e" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>{title}</title>
+  </head>
+  <body>
+    <div class="grain" aria-hidden="true"></div>
+    <Header />
+    <main style={accent ? `--accent:${accent}` : undefined}>
+      <slot />
+    </main>
+    <Footer />
+  </body>
+</html>

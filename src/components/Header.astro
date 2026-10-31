@@ -1,0 +1,81 @@
+---
+import Logo from './Logo.astro';
+
+// Both links scroll to sections on the home page. The Discord invite itself lives in the Community section.
+const links = [
+  { label: 'Apps', href: '/#apps' },
+  { label: 'Discord', href: '/#community' },
+];
+---
+
+<header class="header">
+  <div class="bar wrap">
+    <a class="brand" href="/" aria-label="devcat home">
+      <Logo />
+      <span>devcat</span>
+    </a>
+    <nav class="nav label" aria-label="Main">
+      {links.map((link) => <a href={link.href}>{link.label}</a>)}
+      {/* TODO: dummy until an auth service exists. Does nothing when clicked. */}
+      <button class="login" type="button" title="Coming soon">Log in</button>
+    </nav>
+  </div>
+  <div class="ruler" aria-hidden="true"></div>
+</header>
+
+<style>
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: color-mix(in srgb, var(--bg) 80%, transparent);
+    backdrop-filter: blur(16px) saturate(1.4);
+  }
+
+  .bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: var(--header-h);
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    font: 500 0.9375rem / 1 var(--mono);
+  }
+
+  .nav {
+    display: flex;
+    gap: clamp(1rem, 3vw, 2.5rem);
+  }
+
+  .nav a {
+    transition: color 0.15s var(--ease-out);
+  }
+
+  .nav a:hover,
+  .login:hover {
+    color: var(--ink);
+  }
+
+  /* Styled to sit beside the links until it becomes a real control */
+  .login {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    cursor: pointer;
+    transition: color 0.15s var(--ease-out);
+  }
+
+  .ruler {
+    height: 6px;
+    border-top: 1px solid var(--line);
+    background: repeating-linear-gradient(to right, var(--line-strong) 0 1px, transparent 1px 12px);
+  }
+</style>

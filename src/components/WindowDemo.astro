@@ -1,0 +1,195 @@
+---
+// Illustration of window layouts, not the real app. Each box is [x, y, w, h] in percent.
+const windows = ['editor', 'browser', 'terminal', 'notes'];
+const third = 100 / 3;
+const layouts = [
+  { id: 'halves', label: 'Halves', boxes: [[0, 0, 50, 100], [50, 0, 50, 100]] },
+  { id: 'thirds', label: 'Thirds', boxes: [[0, 0, third, 100], [third, 0, third, 100], [2 * third, 0, third, 100]] },
+  { id: 'stack', label: 'Main + stack', boxes: [[0, 0, 60, 100], [60, 0, 40, 50], [60, 50, 40, 50]] },
+  { id: 'grid', label: 'Quarters', boxes: [[0, 0, 50, 50], [50, 0, 50, 50], [0, 50, 50, 50], [50, 50, 50, 50]] },
+];
+const initial = layouts[2];
+
+const boxStyle = (box?: number[]) =>
+  box ? `left:${box[0]}%;top:${box[1]}%;width:${box[2]}%;height:${box[3]}%` : 'left:30%;top:30%;width:40%;height:40%;opacity:0';
+---
+
+<figure class="demo" data-window-demo data-layouts={JSON.stringify(layouts)}>
+  <div class="plate desk" aria-hidden="true">
+    {
+      windows.map((name, i) => (
+        <div class="win" style={boxStyle(initial.boxes[i])}>
+          <div class="win-body">
+            <div class="win-bar">
+              <i />
+              <i />
+              <i />
+              <span>{name}</span>
+            </div>
+          </div>
+        </div>
+      ))
+    }
+  </div>
+  <figcaption class="controls">
+    <div class="keys" role="group" aria-label="Try a window layout">
+      {
+        layouts.map((layout, i) => (
+          <button class="key" type="button" data-layout={layout.id} aria-pressed={layout === initial ? 'true' : 'false'}>
+            <kbd>{i + 1}</kbd>
+            {layout.label}
+          </button>
+        ))
+      }
+    </div>
+    <p class="label">Illustration, not the real app.<span class="hint"> Press 1–4 to try it.</span></p>
+  </figcaption>
+</figure>
+
+<script>
+  const demo = document.querySelector<HTMLElement>('[data-window-demo]');
+
+  if (demo) {
+    const layouts: { id: string; boxes: number[][] }[] = JSON.parse(demo.dataset.layouts!);
+    const wins = demo.querySelectorAll<HTMLElement>('.win');
+    const buttons = [...demo.querySelectorAll<HTMLButtonElement>('[data-layout]')];
+
+    const apply = (id: string) => {
+      const layout = layouts.find((l) => l.id === id)!;
+      wins.forEach((win, i) => {
+        const box = layout.boxes[i];
+        win.style.opacity = box ? '1' : '0';
+        if (box) {
+          win.style.left = `${box[0]}%`;
+          win.style.top = `${box[1]}%`;
+          win.style.width = `${box[2]}%`;
+          win.style.height = `${box[3]}%`;
+        }
+      });
+      buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.layout === id)));
+    };
+
+    buttons.forEach((b) => b.addEventListener('click', () => apply(b.dataset.layout!)));
+
+    document.addEventListener('keydown', (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const button = buttons[Number(e.key) - 1];
+      if (button) apply(button.dataset.layout!);
+    });
+  }
+</script>
+
+<style>
+  .demo {
+    margin: 0;
+  }
+
+  .desk {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    padding: 0;
+    background:
+      linear-gradient(to right, var(--line) 1px, transparent 1px) 0 0 / 8.333% 100%,
+      linear-gradient(to bottom, var(--line) 1px, transparent 1px) 0 0 / 100% 16.666%,
+      var(--raised);
+  }
+
+  .win {
+    position: absolute;
+    padding: clamp(3px, 0.5vw, 7px);
+    transition:
+      left 0.5s var(--ease-out),
+      top 0.5s var(--ease-out),
+      width 0.5s var(--ease-out),
+      height 0.5s var(--ease-out),
+      opacity 0.25s linear;
+  }
+
+  .win-body {
+    height: 100%;
+    overflow: hidden;
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    background:
+      linear-gradient(color-mix(in srgb, var(--accent) 45%, transparent), color-mix(in srgb, var(--accent) 45%, transparent)) 12px 3rem / 55% 2px no-repeat,
+      linear-gradient(color-mix(in srgb, var(--accent) 45%, transparent), color-mix(in srgb, var(--accent) 45%, transparent)) 12px 3.75rem / 38% 2px no-repeat,
+      linear-gradient(color-mix(in srgb, var(--accent) 45%, transparent), color-mix(in srgb, var(--accent) 45%, transparent)) 12px 4.5rem / 46% 2px no-repeat,
+      var(--window);
+  }
+
+  .win:first-child .win-body {
+    border-color: var(--accent);
+  }
+
+  .win-bar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0.4rem 0.55rem;
+    overflow: hidden;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+    font: 400 clamp(0.5625rem, 0.9vw, 0.75rem) / 1 var(--mono);
+    white-space: nowrap;
+  }
+
+  .win-bar i {
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  .win-bar span {
+    margin-left: 0.4rem;
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+    margin-top: 1.5rem;
+  }
+
+  .keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  kbd {
+    font: inherit;
+  }
+
+  @media (pointer: coarse) {
+    .hint {
+      display: none;
+    }
+  }
+
+  .key[aria-pressed='true'] {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  @media (max-width: 767px) {
+    .desk {
+      aspect-ratio: 4 / 3;
+    }
+
+    .keys {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      width: 100%;
+    }
+
+    .key {
+      padding-inline: 0.5rem;
+      font-size: 0.6875rem;
+    }
+  }
+</style>

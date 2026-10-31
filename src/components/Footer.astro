@@ -1,0 +1,76 @@
+---
+import Cat from './Cat.astro';
+import { apps } from '../data/apps';
+---
+
+<footer class="footer wrap">
+  <div class="cols">
+    <p class="claim">Small apps for the annoying parts of your computer.</p>
+    <div>
+      <p class="label">Apps</p>
+      <ul>
+        {apps.map((app) => <li><a href={`/apps/${app.slug}`}>{app.name}</a></li>)}
+      </ul>
+    </div>
+  </div>
+  <p class="mark display" aria-hidden="true">d<span class="perch">e<Cat mood="awake" tone="accent" class="perch-cat" /></span>vcat</p>
+</footer>
+
+<style>
+  .footer {
+    padding-top: clamp(40px, 5vw, 72px);
+    overflow: hidden;
+    border-top: 1px solid var(--line-strong);
+  }
+
+  .cols {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 2rem;
+    margin-bottom: clamp(40px, 6vw, 96px);
+  }
+
+  .claim {
+    max-width: 26ch;
+    font-size: var(--step-1);
+    line-height: 1.3;
+  }
+
+  ul {
+    padding: 0;
+    margin: 0.75rem 0 0;
+    list-style: none;
+  }
+
+  li a:hover {
+    color: var(--accent);
+  }
+
+  .mark {
+    padding-top: 0.2em; /* room for the cat above the letters */
+    padding-bottom: 0.04em;
+    font-size: 37vw;
+    font-weight: 800;
+    line-height: 0.9;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  /* The letter the cat sits on. Being inline, its box top is the font's ascender line. */
+  .perch {
+    position: relative;
+  }
+
+  /* Big Shoulders at wght 800: ascender 1968, cap height 1600 on a 2000 em square, so the top
+     of the letters is 0.184em below the box top. The E's ink is centred at 54% of its advance.
+     em units inherit the 37vw font size, so this tracks the wordmark at every width. */
+  .perch-cat {
+    position: absolute;
+    top: 0.184em;
+    left: 54%;
+    width: 0.22em;
+    height: auto;
+    transform: translate(-50%, -100%);
+  }
+</style>

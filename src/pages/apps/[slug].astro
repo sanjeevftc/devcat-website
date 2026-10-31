@@ -1,0 +1,124 @@
+---
+import Base from '../../layouts/Base.astro';
+import InstallPanel from '../../components/InstallPanel.astro';
+import WindowDemo from '../../components/WindowDemo.astro';
+import { apps, type App } from '../../data/apps';
+
+export function getStaticPaths() {
+  return apps.map((app) => ({ params: { slug: app.slug }, props: { app } }));
+}
+
+const { app } = Astro.props as { app: App };
+const index = apps.indexOf(app);
+---
+
+<Base title={`${app.name} — ${app.tagline}`} description={`${app.tagline} ${app.summary}`} accent={app.accent}>
+  <section class="hero wrap">
+    <div class="hero-meta label reveal">
+      <span>#{String(index + 1).padStart(2, '0')} · {app.tagline}</span>
+      <span class:list={['lamp', { 'lamp--on': app.status === 'Available' }]}>{app.status}</span>
+    </div>
+    <h1 class="display reveal" style="--i:1">{app.name}</h1>
+    <div class="hero-foot reveal" style="--i:2">
+      <p class="lede">{app.summary}</p>
+      <a class="key key--accent" href="#install">{app.status === "Available" ? `Get ${app.name}` : "Release status"} ↓</a>
+    </div>
+  </section>
+
+  {
+    app.slug === 'openspace' && (
+      <section class="wrap demo-section">
+        <WindowDemo />
+      </section>
+    )
+  }
+
+  <section class="section wrap">
+    <div class="section-head label">
+      <span><span class="num">[01]</span> What it does</span>
+    </div>
+    <ul class="features">
+      {
+        app.features.map((feature, i) => (
+          <li>
+            <span class="label">{String(i + 1).padStart(2, '0')}</span>
+            <h2>{feature.title}</h2>
+            <p>{feature.body}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="section wrap install-section" id="install">
+    <div class="section-head label">
+      <span><span class="num">[02]</span> Install</span>
+    </div>
+    <InstallPanel app={app} />
+  </section>
+</Base>
+
+<style>
+  .hero {
+    display: grid;
+    gap: clamp(24px, 3vw, 40px);
+    padding-block: clamp(24px, 3vw, 40px) clamp(40px, 5vw, 72px);
+  }
+
+  .hero-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+  }
+
+  h1 {
+    font-size: clamp(4.5rem, 21vw, 24rem);
+    line-height: 0.8;
+  }
+
+  .hero-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: clamp(1.5rem, 3vw, 3rem);
+  }
+
+  .features {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(24px, 3vw, 48px);
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+
+  .features h2 {
+    margin-top: 1.25rem;
+  }
+
+  h2 {
+    margin-block: 2rem 0.5rem;
+    font-size: var(--step-1);
+    font-weight: 500;
+  }
+
+  .features p {
+    color: var(--muted);
+  }
+
+  .install-section {
+    padding-top: 0;
+  }
+
+  @media (max-width: 767px) {
+    .features {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .features li + li {
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--line-strong);
+    }
+  }
+</style>

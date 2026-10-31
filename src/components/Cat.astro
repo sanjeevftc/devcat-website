@@ -1,0 +1,116 @@
+---
+// Small static cat for shelves and scenes. Same shape as HeroCat.astro and public/favicon.svg.
+interface Props {
+  mood: 'asleep' | 'guilty' | 'awake' | 'peek';
+  /** neutral: light grey body (default). accent: dark mauve body like the hero cat. */
+  tone?: 'neutral' | 'accent';
+  class?: string;
+}
+
+const { mood, tone = 'neutral', class: className, ...rest } = Astro.props;
+---
+
+<svg class:list={['cat', `cat--${mood}`, `cat--${tone}`, className]} viewBox="5 5 22 22" aria-hidden="true" {...rest}>
+  <path class="ear" d="M5 5l7 6v1H5z"></path>
+  <path class="ear" d="M27 5l-7 6v1h7z"></path>
+  <rect class="head" x="5" y="11" width="22" height="16"></rect>
+  <g class="eye">
+    <rect class="iris" x="10" y="16" width="4" height="4"></rect>
+    <rect class="pupil" x="11" y="17" width="2" height="2"></rect>
+  </g>
+  <g class="eye">
+    <rect class="iris" x="18" y="16" width="4" height="4"></rect>
+    <rect class="pupil" x="19" y="17" width="2" height="2"></rect>
+  </g>
+</svg>
+
+<style>
+  .cat {
+    display: block;
+    transform-origin: 50% 100%;
+  }
+
+  .ear,
+  .head {
+    fill: color-mix(in srgb, var(--ink) 70%, var(--bg));
+  }
+
+  .cat--accent .ear,
+  .cat--accent .head {
+    fill: color-mix(in srgb, var(--bg) 78%, var(--accent));
+  }
+
+  .iris {
+    fill: var(--eye);
+  }
+
+  .pupil {
+    fill: var(--bg);
+  }
+
+  .eye,
+  .pupil {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  /* Asleep: slow breathing, eyes drift open and shut again */
+  .cat--asleep .eye {
+    transform: scaleY(0.18);
+    animation: drowse 9s ease-in-out infinite;
+  }
+
+  .cat--asleep {
+    animation: breathe 4s ease-in-out infinite;
+  }
+
+  @keyframes drowse {
+    0%,
+    45%,
+    100% {
+      transform: scaleY(0.18);
+    }
+
+    60%,
+    75% {
+      transform: scaleY(1);
+    }
+  }
+
+  /* Guilty: half-lidded, looking down at what it just knocked over */
+  .cat--guilty .eye {
+    transform: scaleY(0.55);
+  }
+
+  .cat--guilty .pupil {
+    transform: translate(-0.6px, 0.8px);
+  }
+
+  @keyframes breathe {
+    50% {
+      transform: scaleY(1.03);
+    }
+  }
+
+  /* Awake: open eyes, occasional blink. Peek: the same, looking down. */
+  .cat--awake .eye,
+  .cat--peek .eye {
+    animation: blink 6s var(--ease-out) infinite;
+  }
+
+  .cat--peek .pupil {
+    transform: translate(0, 0.8px);
+  }
+
+  @keyframes blink {
+    0%,
+    6%,
+    100% {
+      transform: scaleY(1);
+    }
+
+    3% {
+      transform: scaleY(0.1);
+    }
+  }
+</style>

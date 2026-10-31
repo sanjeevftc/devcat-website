@@ -1,0 +1,154 @@
+---
+import { platformNames, type App, type Platform } from '../data/apps';
+
+interface Props {
+  app: App;
+}
+
+const { app } = Astro.props;
+const platforms = Object.keys(app.downloads) as Platform[];
+---
+
+<div class="install">
+  <div class="platforms" data-platforms>
+    {
+      platforms.map((platform) => {
+        const url = app.downloads[platform];
+        return (
+          <div class="platform" data-platform={platform}>
+            <div>
+              <p class="name display">{platformNames[platform]}</p>
+              <p class="label detected">Your system</p>
+            </div>
+            {url ? (
+              <a class="key key--accent" href={url}>
+                Download for {platformNames[platform]} ↓
+              </a>
+            ) : (
+              <span class="key key--off">Not released yet</span>
+            )}
+          </div>
+        );
+      })
+    }
+  </div>
+
+  <dl class="plate spec">
+    <div>
+      <dt class="label">Status</dt>
+      <dd><span class:list={['lamp', { 'lamp--on': app.status === 'Available' }]}>{app.status}</span></dd>
+    </div>
+    <div>
+      <dt class="label">Version</dt>
+      <dd>{app.version ?? 'No release yet'}</dd>
+    </div>
+    <div>
+      <dt class="label">Platforms</dt>
+      <dd>{platforms.map((p) => platformNames[p]).join(', ')}</dd>
+    </div>
+    {
+      app.setupNotes.map((note) => (
+        <div class="note">
+          <dt class="label">Setup</dt>
+          <dd>
+            <strong>{note.title}</strong>
+            <span>{note.body}</span>
+          </dd>
+        </div>
+      ))
+    }
+  </dl>
+</div>
+
+<script>
+  const list = document.querySelector<HTMLElement>('[data-platforms]');
+
+  if (list) {
+    const platform = (navigator as Navigator & { userAgentData?: { platform: string } }).userAgentData?.platform ?? navigator.platform;
+    const os = /mac/i.test(platform) ? 'mac' : /win/i.test(platform) ? 'windows' : null;
+    const match = os && list.querySelector<HTMLElement>(`[data-platform="${os}"]`);
+
+    if (match) {
+      match.classList.add('is-detected');
+      list.prepend(match);
+    }
+  }
+</script>
+
+<style>
+  .install {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: clamp(32px, 5vw, 80px);
+    align-items: start;
+  }
+
+  .platform {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: 1.5rem;
+    border-bottom: 1px solid var(--line-strong);
+  }
+
+  .platform:first-child {
+    border-top: 1px solid var(--line-strong);
+  }
+
+  .name {
+    font-size: var(--step-2);
+  }
+
+  .detected {
+    display: none;
+    margin-top: 0.4rem;
+    color: var(--accent);
+  }
+
+  .is-detected .detected {
+    display: block;
+  }
+
+  .spec {
+    display: grid;
+    margin: 0;
+  }
+
+  .spec > div {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr);
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .spec > div:last-child {
+    border-bottom: 0;
+  }
+
+  dt {
+    padding-top: 0.2rem;
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  dd strong {
+    display: block;
+    font-weight: 500;
+  }
+
+  dd span:not(.lamp) {
+    color: var(--muted);
+    font-size: 0.9375rem;
+  }
+
+  @media (max-width: 899px) {
+    .install {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>
