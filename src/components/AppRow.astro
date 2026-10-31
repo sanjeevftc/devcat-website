@@ -11,7 +11,7 @@ const { app, index } = Astro.props;
 const platforms = (Object.keys(app.downloads) as Platform[]).map((p) => platformNames[p]);
 ---
 
-<a class="row grid" href={`/apps/${app.slug}`} style={`--accent:${app.accent}`}>
+<a class="row grid scroll-rise" href={`/apps/${app.slug}`} style={`--accent:${app.accent}`}>
   <span class="lead">
     <span class="label num">{String(index + 1).padStart(2, '0')}</span>
     <span class="name display">{app.name}</span>

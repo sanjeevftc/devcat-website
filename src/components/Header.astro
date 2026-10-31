@@ -32,7 +32,9 @@ const links = [
     backdrop-filter: blur(16px) saturate(1.4);
   }
 
+  /* The first thing to arrive in the opening sequence, ahead of the page content */
   .bar {
+    animation: bar-in 0.9s var(--ease-out) 0.1s both;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -73,9 +75,25 @@ const links = [
     transition: color 0.15s var(--ease-out);
   }
 
+  @keyframes bar-in {
+    from {
+      opacity: 0;
+      transform: translateY(-40%);
+    }
+  }
+
+  /* The ruler draws itself across the window */
   .ruler {
+    animation: ruler-in 1.4s var(--ease-out) 0.15s both;
+    transform-origin: left;
     height: 6px;
     border-top: 1px solid var(--line);
     background: repeating-linear-gradient(to right, var(--line-strong) 0 1px, transparent 1px 12px);
+  }
+
+  @keyframes ruler-in {
+    from {
+      transform: scaleX(0);
+    }
   }
 </style>

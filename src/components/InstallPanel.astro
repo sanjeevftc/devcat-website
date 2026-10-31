@@ -15,7 +15,7 @@ const platforms = Object.keys(app.downloads) as Platform[];
       platforms.map((platform) => {
         const url = app.downloads[platform];
         return (
-          <div class="platform" data-platform={platform}>
+          <div class="platform scroll-rise" data-platform={platform}>
             <div>
               <p class="name display">{platformNames[platform]}</p>
               <p class="label detected">Your system</p>
@@ -33,7 +33,7 @@ const platforms = Object.keys(app.downloads) as Platform[];
     }
   </div>
 
-  <dl class="plate spec">
+  <dl class="plate spec scroll-rise">
     <div>
       <dt class="label">Status</dt>
       <dd><span class:list={['lamp', { 'lamp--on': app.status === 'Available' }]}>{app.status}</span></dd>
@@ -82,7 +82,7 @@ const platforms = Object.keys(app.downloads) as Platform[];
     align-items: start;
   }
 
-  /* Columns 1-2 and 3-4, with the plate's edge on the middle line */
+  /* Columns 1-2 and 3-4, with the plate's edge on the page's centre column */
   .platforms,
   .spec {
     grid-column: span 2;

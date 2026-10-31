@@ -15,14 +15,16 @@ const platforms = (Object.keys(app.downloads) as Platform[]).map((p) => platform
 
 <Base title={`${app.name} — ${app.tagline}`} description={`${app.tagline} ${app.summary}`} accent={app.accent}>
   <section class="hero wrap">
-    <div class="hero-meta grid label reveal">
+    <div class="hero-meta grid label reveal" style="--i:3">
       <span>#{String(index + 1).padStart(2, '0')}</span>
       <span>{app.tagline}</span>
       <span>{platforms.join(' + ')}</span>
       <span class:list={['lamp', { 'lamp--on': app.status === 'Available' }]}>{app.status}</span>
     </div>
-    <h1 class="display fit-title reveal" style={`--i:1;--len:${app.name.length}`}>{app.name}</h1>
-    <div class="hero-foot grid reveal" style="--i:2">
+    <h1 class="display fit-title" style={`--len:${app.name.length}`}>
+      <span class="mask"><span class="mask-in">{app.name}</span></span>
+    </h1>
+    <div class="hero-foot grid reveal" style="--i:8">
       <p class="lede">{app.summary}</p>
       <div class="hero-action"><a class="key key--accent" href="#install">{app.status === "Available" ? `Get ${app.name}` : "Release status"} ↓</a></div>
     </div>
@@ -30,7 +32,7 @@ const platforms = (Object.keys(app.downloads) as Platform[]).map((p) => platform
 
   {
     app.slug === 'openspace' && (
-      <section class="wrap demo-section">
+      <section class="wrap demo-section reveal" style="--i:10">
         <WindowDemo />
       </section>
     )
@@ -45,7 +47,7 @@ const platforms = (Object.keys(app.downloads) as Platform[]).map((p) => platform
       <ul class="features">
         {
           app.features.map((feature, i) => (
-            <li>
+            <li class="scroll-rise">
               <span class="label">{String(i + 1).padStart(2, '0')}</span>
               <h3>{feature.title}</h3>
               <p>{feature.body}</p>
@@ -78,6 +80,7 @@ const platforms = (Object.keys(app.downloads) as Platform[]).map((p) => platform
 
   h1 {
     --fit-cap: 52svh;
+    --mask-start: 350ms;
     line-height: 0.8;
   }
 
@@ -108,7 +111,7 @@ const platforms = (Object.keys(app.downloads) as Platform[]).map((p) => platform
     list-style: none;
   }
 
-  /* li padding, not a gap, so each item starts on its column line */
+  /* li padding, not a gap, so each item starts at its column edge */
   .features li {
     padding-inline: var(--cell);
   }

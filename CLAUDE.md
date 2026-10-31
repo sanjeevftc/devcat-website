@@ -37,15 +37,15 @@ The only app-specific markup is the `WindowDemo` section, gated by `app.slug ===
 
 `src/styles/global.css` defines the whole look from a handful of root variables: `--bg`, `--ink`, `--accent`, `--eye`. Derived tones (`--raised`, `--window`, `--muted`, `--line`, `--line-strong`) are computed with `color-mix()` from those, so overriding `--accent` on any element re-colors its subtree. Do not hard-code colors in components; derive from these variables.
 
-Global utility classes defined there and used across pages: `.grid` (the four columns drawn by `body::before` as a real layout grid, two on mobile; lay new sections out on it so content lands on the lines), `.fit-title` (sizes a headline to its container from a `--len` character count), `.wrap`, `.section`, `.section-head`, `.display`, `.label`, `.lede`, `.key` / `.key--accent` / `.key--off` (keycap buttons), `.lamp` / `.lamp--on` (status dot), `.plate` (bordered panel with crosshair corners), `.reveal` (CSS-only load-in, staggered by `--i`). Fonts are self-hosted via `@fontsource-variable` imports in `Base.astro`.
+Global utility classes defined there and used across pages: `.grid` (the shared four-column layout grid, two on mobile; lay new sections out on it so content aligns across the page), `.fit-title` (sizes a headline to its container from a `--len` character count), `.wrap`, `.section`, `.section-head`, `.display`, `.label`, `.lede`, `.key` / `.key--accent` / `.key--off` (keycap buttons), `.lamp` / `.lamp--on` (status dot), `.plate` (bordered panel with crosshair corners), `.reveal` (CSS-only load-in, staggered by `--i`), `.mask` / `.mask-in` (headline rising from behind a mask), `.scroll-rise` (rises in as it scrolls into view). Fonts are self-hosted via `@fontsource-variable` imports in `Base.astro`.
 
 ### The cat
 
-One SVG cat shape is drawn in three places and must stay visually identical: `Cat.astro` (static, with `mood` and `tone` props), `HeroCat.astro` (home page, pupils track the cursor), and `public/favicon.svg`. `Logo.astro` is a simplified silhouette of the same shape. If you change the geometry in one, change the others.
+One SVG cat shape is drawn in three places and must stay visually identical: `Cat.astro` (with `mood` and `tone` props), `HeroCat.astro` (home page, pupils track the cursor), and `public/favicon.svg`. `Logo.astro` is a simplified silhouette of the same shape. If you change the geometry in one, change the others.
 
 ### Client-side JS
 
-Only three components ship scripts, all plain `<script>` tags in `.astro` files (no framework): `HeroCat` (pupil tracking and the cursor readout in the hero's top row), `InstallPanel` (detects the visitor's OS and moves that platform to the top), `WindowDemo` (layout switcher, keys 1 to 4). Everything else, including animations and the load-in reveal, is CSS so content never depends on JS.
+Plain scripts with no framework or animation library. `src/scripts/alive.ts`, loaded from `Base.astro`, holds the shared motion: cat gaze, idle glances and stirring (any `Cat` with `data-cat`, plus `HeroCat`), the hero's cursor readout and letter weight, the ticker's scroll speed, and magnetic keys. `InstallPanel` detects the visitor's OS and moves that platform to the top. `WindowDemo` is the layout switcher (keys 1 to 4), which plays by itself until someone takes over. Everything else, including load-in and scroll effects (`.scroll-rise`, section rules), is CSS so content never depends on JS. Scroll effects sit in `@supports (animation-timeline: view())` and use from-only keyframes, so unsupported browsers show the finished state. The global reduced-motion rule stops CSS only, so every script checks `prefers-reduced-motion` itself.
 
 ### Conventions
 

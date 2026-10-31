@@ -5,6 +5,8 @@ import '@fontsource-variable/geist-mono';
 import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+// The headlines are set in this face, so fetch it early enough to be ready for the opening sequence
+import displayFont from '@fontsource-variable/big-shoulders-display/files/big-shoulders-display-latin-wght-normal.woff2?url';
 
 interface Props {
   title: string;
@@ -24,6 +26,7 @@ const { title, description, accent } = Astro.props;
     <meta name="description" content={description} />
     <meta name="theme-color" content="#1e1e2e" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href={displayFont} as="font" type="font/woff2" crossorigin />
     <title>{title}</title>
   </head>
   <body>
@@ -33,5 +36,8 @@ const { title, description, accent } = Astro.props;
       <slot />
     </main>
     <Footer />
+    <script>
+      import '../scripts/alive';
+    </script>
   </body>
 </html>

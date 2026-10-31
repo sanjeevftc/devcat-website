@@ -13,19 +13,50 @@ const communityBody = 'Feature ideas, bug reports, early builds. The Discord is 
 // One run of the ticker, from the catalog. Repeated enough to outrun an ultrawide window.
 const tickerRun = [...apps.flatMap((app) => [app.name, app.tagline, app.status]), 'Next app. Not announced yet.'];
 const tickerRepeats = 5;
+
+// The headline, split so words can rise and letters can react to the cursor. accent marks the coloured word.
+const headline = [
+  { word: 'The' },
+  { word: 'tools', accent: true },
+  { word: 'you' },
+  { word: "didn't" },
+  { word: 'know' },
+  { word: 'you' },
+  { word: 'needed.' },
+];
+const headlineText = headline.map(({ word }) => word).join(' ');
 ---
 
 <Base title="devcat — small apps for the annoying parts of your computer" description="devcat makes small quality-of-life apps for Mac and Windows. First up: openspace, a window manager.">
   <section class="hero wrap">
     <HeroCat />
-    <div class="hero-meta grid label reveal">
+    <div class="hero-meta grid label reveal" style="--i:3">
       <span>Quality-of-life apps</span>
       <span>Mac + Windows</span>
       <span>{apps.length} on the shelf</span>
       <span data-cat-readout aria-hidden="true" hidden>Watching x 0000 y 0000</span>
     </div>
-    <h1 class="display reveal" style="--i:1">The <em>tools</em> you didn't know you needed.</h1>
-    <div class="hero-foot grid reveal" style="--i:2">
+    <h1 class="display" aria-label={headlineText} data-weight-letters>
+      <span aria-hidden="true">
+        {
+          headline.map(({ word, accent }, i) => {
+            const Tag = accent ? 'em' : 'span';
+            return (
+              <>
+                <Tag class="mask">
+                  <span class="mask-in" style={`--i:${i}`}>
+                    {[...word].map((letter) => (
+                      <span class="l">{letter}</span>
+                    ))}
+                  </span>
+                </Tag>{' '}
+              </>
+            );
+          })
+        }
+      </span>
+    </h1>
+    <div class="hero-foot grid reveal" style="--i:11">
       <p class="lede">devcat is a growing suite of qol apps for your computer</p>
       <div><a class="key key--accent" href="#apps">Browse the apps ↓</a></div>
     </div>
@@ -49,7 +80,7 @@ const tickerRepeats = 5;
     </div>
     <div class="rows">
       {apps.map((app, index) => <AppRow app={app} index={index} />)}
-      <div class="next grid">
+      <div class="next grid scroll-rise">
         <div class="next-slot">
           <span class="label">{String(apps.length + 1).padStart(2, '0')}</span>
           <span class="label">Next app. Not announced yet.</span>
@@ -67,9 +98,12 @@ const tickerRepeats = 5;
         <span class="peek" aria-hidden="true"><Cat mood="peek" class="peek-cat" /></span>
       </span>
     </div>
-    <div class="community plate">
+    <div class="community plate scroll-rise">
       <div class="community-title">
-        <h2 class="display fit-title" style={`--len:${communityTitle.length}`}>{communityTitle}</h2>
+        <h2 class="display fit-title" style={`--len:${communityTitle.length}`}>
+          <span class="outline" aria-hidden="true">{communityTitle}</span>
+          <span class="solid">{communityTitle}</span>
+        </h2>
       </div>
       <div class="community-foot grid">
         <p class="lede">{communityBody}</p>
@@ -117,12 +151,23 @@ const tickerRepeats = 5;
     /* Narrow enough to break into three lines and stay clear of the cat's ears */
     max-width: 12ch;
     font-size: min(var(--step-4), 20svh);
+    /* Exactly three lines. Without this, the wider fallback font wraps to more lines for a moment on
+       load, which makes the hero taller and visibly jumps the cat when the real font arrives. */
+    height: calc(3 * 0.88em);
+    --mask-start: 350ms;
   }
 
   h1 em {
     color: var(--accent);
     font-style: normal;
   }
+
+  /* alive.ts adds this once each letter's width is measured, which stops weight changes reflowing the line */
+  .l:global(.is-locked) {
+    display: inline-block;
+    text-align: center;
+  }
+
 
   .hero-foot {
     align-items: center;
@@ -142,6 +187,15 @@ const tickerRepeats = 5;
     overflow: hidden;
     border-block: 1px solid var(--line-strong);
     background: var(--bg);
+    /* Slides up in the opening sequence, just ahead of the cat that climbs out from behind it */
+    animation: band-up 1s var(--ease-out) 0.45s both;
+  }
+
+  @keyframes band-up {
+    from {
+      opacity: 0;
+      transform: translateY(100%);
+    }
   }
 
   .ticker-track {
@@ -222,6 +276,50 @@ const tickerRepeats = 5;
 
   .community h2 {
     --fit-cap: 36svh;
+    position: relative;
+  }
+
+  .solid {
+    display: block;
+  }
+
+  .outline {
+    display: none;
+  }
+
+  /* The headline fills in from outline to solid as it scrolls up the screen. Solid is the resting
+     state, so without scroll timelines or with reduced motion it just reads as a headline. */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .community h2 {
+        view-timeline: --fill block;
+      }
+
+      .outline {
+        position: absolute;
+        inset: 0;
+        display: block;
+        color: transparent;
+        -webkit-text-stroke: 1px var(--line-strong);
+      }
+
+      .solid {
+        position: relative;
+        animation: fill-in linear both;
+        animation-timeline: --fill;
+        animation-range: entry 40% cover 55%;
+      }
+    }
+  }
+
+  @keyframes fill-in {
+    from {
+      clip-path: inset(-10% 100% -10% 0);
+    }
+
+    to {
+      clip-path: inset(-10% -10% -10% 0);
+    }
   }
 
   .community-foot {
@@ -259,6 +357,25 @@ const tickerRepeats = 5;
     height: auto;
   }
 
+  /* Pops up from behind the rule as the section scrolls in, finishing where it rests without motion */
+  @supports (animation-timeline: view()) {
+    .peek {
+      view-timeline: --peek block;
+    }
+
+    .peek-cat {
+      animation: peek-up linear both;
+      animation-timeline: --peek;
+      animation-range: entry 0% cover 30%;
+    }
+  }
+
+  @keyframes peek-up {
+    from {
+      transform: translateY(100%);
+    }
+  }
+
   @media (max-width: 767px) {
     /* The cat's ears rise into this row on a phone, so only the first two cells stay */
     .hero-meta > :nth-child(n + 3) {
@@ -275,7 +392,8 @@ const tickerRepeats = 5;
     }
 
     .next-slot {
-      grid-template-columns: 2.5rem auto minmax(0, 1fr);
+      /* The label wraps before it pushes the cat off a very small phone */
+      grid-template-columns: 2.5rem minmax(0, auto) minmax(2.75rem, 1fr);
       gap: 0.75rem;
     }
 

@@ -26,7 +26,7 @@
   --frame: 8px;
   --gutter: clamp(20px, 3vw, 48px);
   --section: clamp(56px, 6vw, 96px);
-  --cell: 0.75rem; /* how far text sits off a drawn column line */
+  --cell: 0.75rem; /* how far text sits inside a column's left edge */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --header-h: 56px;
 }
@@ -54,22 +54,21 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Atmospheric ground and column lines */
+/* Atmospheric ground. Fades up first in the opening sequence, ahead of everything else. */
 body::before {
+  animation: fade-in 1.6s ease-out both;
   content: '';
   position: fixed;
   inset: 0;
   z-index: -1;
   background:
-    /* 100%, not 100vw: 100vw includes a classic scrollbar and would pull the lines off the .grid columns */
-    linear-gradient(to right, var(--line) 1px, transparent 1px) calc(var(--gutter) - 1px) 0 /
-      calc((100% - 2 * var(--gutter)) / 4) 100%,
     radial-gradient(90% 60% at 85% -10%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
     radial-gradient(70% 60% at 0% 110%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%);
 }
 
 /* Viewport frame */
 body::after {
+  animation: fade-in 1.2s ease-out 0.2s both;
   content: '';
   position: fixed;
   inset: var(--frame);
@@ -135,7 +134,7 @@ a {
   line-height: 1.4;
 }
 
-/* The columns drawn by body::before, as a real layout grid. No gap, so cells start on the lines.
+/* The page's shared four-column layout grid. No gap, so cells share exact column edges.
    :where() keeps these at zero specificity so a component can override the padding. */
 .grid {
   display: grid;
@@ -160,6 +159,7 @@ a {
 
 /* Ruled section heading: [01] Apps */
 .section-head {
+  position: relative;
   display: flex;
   justify-content: space-between;
   gap: 1rem;
@@ -199,7 +199,13 @@ a {
   transition:
     transform 0.15s var(--ease-out),
     box-shadow 0.15s var(--ease-out),
-    filter 0.15s var(--ease-out);
+    filter 0.15s var(--ease-out),
+    translate 0.6s cubic-bezier(0.34, 1.8, 0.64, 1); /* overshoots, so a key springs back when released */
+}
+
+/* Following the cursor, so it has to keep up. alive.ts sets translate. */
+.key.is-pulled {
+  transition-duration: 0.15s, 0.15s, 0.15s, 0.15s;
 }
 
 .key--accent {
@@ -258,6 +264,21 @@ a {
   box-shadow: 0 0 8px var(--accent);
 }
 
+/* A slow breath, so a status looks live rather than printed */
+.lamp::before {
+  animation: lamp-breathe 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes lamp-breathe {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 15%, transparent);
+  }
+
+  to {
+    box-shadow: 0 0 10px 2px color-mix(in srgb, var(--accent) 55%, transparent);
+  }
+}
+
 /* Plate with crosshair corners */
 .plate {
   position: relative;
@@ -285,6 +306,41 @@ a {
   bottom: -0.5em;
 }
 
+/* Scroll-driven, CSS only. Browsers without scroll timelines skip this and show everything finished,
+   and from-only keyframes mean the resting state is always the real layout. */
+@supports (animation-timeline: view()) {
+  .scroll-rise {
+    animation: rise linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 90%;
+  }
+
+  /* The section rule draws itself left to right, over the same spot as the border it replaces */
+  .section-head {
+    border-bottom-color: transparent;
+  }
+
+  .section-head::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: -1px;
+    left: 0;
+    height: 1px;
+    background: var(--line-strong);
+    transform-origin: left;
+    animation: draw linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 35%;
+  }
+
+  @keyframes draw {
+    from {
+      transform: scaleX(0);
+    }
+  }
+}
+
 /* Load-in, CSS only so content never depends on JS */
 @keyframes rise {
   from {
@@ -293,9 +349,34 @@ a {
   }
 }
 
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
 .reveal {
-  animation: rise 0.8s var(--ease-out) both;
-  animation-delay: calc(var(--i, 0) * 70ms);
+  animation: rise 1s var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 100ms);
+}
+
+/* A headline rising from behind a mask. Wrap the text: .mask > .mask-in. Masked top and bottom
+   only, so wide letters can still spill past the ends of the word. --i staggers it. */
+.mask {
+  display: inline-block;
+  clip-path: inset(-0.02em -0.2em -0.04em);
+}
+
+.mask-in {
+  display: inline-block;
+  animation: mask-rise 1.3s var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 90ms + var(--mask-start, 0ms));
+}
+
+@keyframes mask-rise {
+  from {
+    transform: translateY(112%);
+  }
 }
 
 @media (max-width: 767px) {
@@ -309,13 +390,6 @@ a {
 
   :where(.grid) > :where(:nth-child(odd)) {
     padding-left: 0;
-  }
-
-  body::before {
-    background-size:
-      calc((100% - 2 * var(--gutter)) / 2) 100%,
-      auto,
-      auto;
   }
 }
 

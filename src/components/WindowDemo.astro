@@ -69,12 +69,48 @@ const boxStyle = (box?: number[]) =>
       buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.layout === id)));
     };
 
-    buttons.forEach((b) => b.addEventListener('click', () => apply(b.dataset.layout!)));
+    // Plays through the layouts while on screen, and stops for good once someone takes over
+    let timer = 0;
+    let onScreen = false;
+    let takenOver = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const takeOver = () => {
+      takenOver = true;
+      clearInterval(timer);
+    };
+
+    const autoplay = () => {
+      clearInterval(timer);
+      if (takenOver || !onScreen) return;
+      timer = window.setInterval(() => {
+        if (document.hidden) return;
+        const current = buttons.findIndex((b) => b.getAttribute('aria-pressed') === 'true');
+        apply(buttons[(current + 1) % buttons.length].dataset.layout!);
+      }, 2800);
+    };
+
+    new IntersectionObserver(
+      ([entry]) => {
+        onScreen = entry.isIntersecting;
+        autoplay();
+      },
+      { threshold: 0.4 },
+    ).observe(demo);
+
+    buttons.forEach((b) =>
+      b.addEventListener('click', () => {
+        takeOver();
+        apply(b.dataset.layout!);
+      }),
+    );
 
     document.addEventListener('keydown', (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const button = buttons[Number(e.key) - 1];
-      if (button) apply(button.dataset.layout!);
+      if (button) {
+        takeOver();
+        apply(button.dataset.layout!);
+      }
     });
   }
 </script>
