@@ -9,19 +9,36 @@ import { discordUrl } from '../data/site';
 // Community section copy. Edit these two freely.
 const communityTitle = 'Come hang out.';
 const communityBody = 'Feature ideas, bug reports, early builds. The Discord is where devcat gets made.';
+
+// One run of the ticker, from the catalog. Repeated enough to outrun an ultrawide window.
+const tickerRun = [...apps.flatMap((app) => [app.name, app.tagline, app.status]), 'Next app. Not announced yet.'];
+const tickerRepeats = 5;
 ---
 
 <Base title="devcat — small apps for the annoying parts of your computer" description="devcat makes small quality-of-life apps for Mac and Windows. First up: openspace, a window manager.">
   <section class="hero wrap">
     <HeroCat />
-    <div class="hero-meta label reveal">
+    <div class="hero-meta grid label reveal">
       <span>Quality-of-life apps</span>
       <span>Mac + Windows</span>
+      <span>{apps.length} on the shelf</span>
+      <span data-cat-readout aria-hidden="true" hidden>Watching x 0000 y 0000</span>
     </div>
     <h1 class="display reveal" style="--i:1">The <em>tools</em> you didn't know you needed.</h1>
-    <div class="hero-foot reveal" style="--i:2">
+    <div class="hero-foot grid reveal" style="--i:2">
       <p class="lede">devcat is a growing suite of qol apps for your computer</p>
-      <a class="key key--accent" href="#apps">Browse the apps ↓</a>
+      <div><a class="key key--accent" href="#apps">Browse the apps ↓</a></div>
+    </div>
+    <div class="ticker label" aria-hidden="true">
+      <div class="ticker-track">
+        {
+          [0, 1].map(() => (
+            <div class="ticker-half">
+              {Array.from({ length: tickerRepeats }, () => tickerRun.map((item) => <span>{item}</span>))}
+            </div>
+          ))
+        }
+      </div>
     </div>
   </section>
 
@@ -32,10 +49,13 @@ const communityBody = 'Feature ideas, bug reports, early builds. The Discord is 
     </div>
     <div class="rows">
       {apps.map((app, index) => <AppRow app={app} index={index} />)}
-      <div class="next">
-        <span class="label">{String(apps.length + 1).padStart(2, '0')}</span>
-        <span class="label">Next app. Not announced yet.</span>
-        <Cat mood="asleep" class="shelf-cat" />
+      <div class="next grid">
+        <div class="next-slot">
+          <span class="label">{String(apps.length + 1).padStart(2, '0')}</span>
+          <span class="label">Next app. Not announced yet.</span>
+          <Cat mood="asleep" class="shelf-cat" />
+        </div>
+        <span class="ghost display" aria-hidden="true">???</span>
       </div>
     </div>
   </section>
@@ -47,11 +67,13 @@ const communityBody = 'Feature ideas, bug reports, early builds. The Discord is 
         <span class="peek" aria-hidden="true"><Cat mood="peek" class="peek-cat" /></span>
       </span>
     </div>
-    <div class="community">
-      <h2 class="display">{communityTitle}</h2>
-      <div class="community-foot">
+    <div class="community plate">
+      <div class="community-title">
+        <h2 class="display fit-title" style={`--len:${communityTitle.length}`}>{communityTitle}</h2>
+      </div>
+      <div class="community-foot grid">
         <p class="lede">{communityBody}</p>
-        <a class="key key--accent" href={discordUrl} target="_blank" rel="noopener">Join the Discord →</a>
+        <div class="community-action"><a class="key key--accent" href={discordUrl} target="_blank" rel="noopener">Join the Discord →</a></div>
       </div>
     </div>
   </section>
@@ -59,20 +81,19 @@ const communityBody = 'Feature ideas, bug reports, early builds. The Discord is 
 
 <style>
   .hero {
+    --band-h: 3rem;
     position: relative;
     isolation: isolate;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: clamp(32px, 5vw, 64px);
+    gap: clamp(24px, min(5vw, 5svh), 64px); /* height-aware so short laptops keep the band above the fold */
     min-height: calc(100svh - var(--header-h) - 7px);
-    padding-block: clamp(24px, 3vw, 40px) clamp(32px, 4vw, 56px);
+    padding-block: clamp(24px, 3vw, 40px) calc(var(--band-h) + clamp(24px, 3vw, 40px));
   }
 
   .hero-meta {
-    display: flex;
-    justify-content: space-between;
-    gap: 1rem;
+    row-gap: 0.5rem;
   }
 
   .hero-meta,
@@ -95,7 +116,7 @@ const communityBody = 'Feature ideas, bug reports, early builds. The Discord is 
   h1 {
     /* Narrow enough to break into three lines and stay clear of the cat's ears */
     max-width: 12ch;
-    font-size: min(var(--step-4), 24svh);
+    font-size: min(var(--step-4), 20svh);
   }
 
   h1 em {
@@ -104,19 +125,71 @@ const communityBody = 'Feature ideas, bug reports, early builds. The Discord is 
   }
 
   .hero-foot {
-    display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: clamp(1.5rem, 3vw, 3rem);
+  }
+
+  /* A band of what's on the shelf. The cat sits on its top rule. Pauses on hover, and the
+     global reduced-motion rule leaves it standing still with its text readable. */
+  .ticker {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    height: var(--band-h);
+    overflow: hidden;
+    border-block: 1px solid var(--line-strong);
+    background: var(--bg);
+  }
+
+  .ticker-track {
+    display: flex;
+    flex: none;
+    animation: ticker 70s linear infinite;
+  }
+
+  .ticker-half {
+    display: flex;
+    flex: none;
+  }
+
+  .ticker-half span {
+    flex: none;
+    padding-inline: 1.5rem;
+    border-right: 1px solid var(--line);
+    white-space: nowrap;
+  }
+
+  @media (hover: hover) {
+    .ticker:hover .ticker-track {
+      animation-play-state: paused;
+    }
+  }
+
+  @keyframes ticker {
+    to {
+      transform: translateX(-50%);
+    }
   }
 
   .next {
+    align-items: end;
+    padding-top: clamp(20px, 2.6vw, 36px);
+    border-bottom: 1px dashed var(--line-strong);
+  }
+
+  .next-slot {
+    grid-column: span 2;
     display: grid;
     grid-template-columns: 3.5rem auto minmax(0, 1fr);
     gap: 1.5rem;
     align-items: end;
-    padding-block: 1.5rem;
-    border-bottom: 1px dashed var(--line-strong);
+  }
+
+  .next-slot .label {
+    padding-bottom: 0.75rem;
   }
 
   /* Sits on the dashed shelf line right beside the text, holding the next spot */
@@ -127,20 +200,44 @@ const communityBody = 'Feature ideas, bug reports, early builds. The Discord is 
     margin-bottom: -1px;
   }
 
+  /* An outlined name waiting for an app, on the same column as a real row's preview */
+  .ghost {
+    grid-column: span 2;
+    padding-bottom: 0.1em;
+    color: transparent;
+    font-size: min(var(--step-3), 6.8vw);
+    -webkit-text-stroke: 1px var(--line-strong);
+  }
+
   .community {
     display: grid;
-    gap: clamp(24px, 3vw, 40px);
+    gap: clamp(32px, 4vw, 64px);
+    padding-block: clamp(24px, 3vw, 48px);
+  }
+
+  .community-title {
+    container-type: inline-size;
+    margin-inline: var(--cell);
   }
 
   .community h2 {
-    max-width: 16ch;
-    font-size: var(--step-3);
+    --fit-cap: 36svh;
   }
 
   .community-foot {
-    display: grid;
-    gap: 1.5rem;
-    justify-items: start;
+    align-items: center;
+  }
+
+  .community-foot .lede {
+    grid-column: span 2;
+    padding-left: var(--cell);
+  }
+
+  .community-action {
+    grid-column: 4;
+    display: flex;
+    justify-content: flex-end;
+    padding-right: var(--cell);
   }
 
   /* A cat peeking over the section rule just past the label, above the headline */
@@ -163,9 +260,38 @@ const communityBody = 'Feature ideas, bug reports, early builds. The Discord is 
   }
 
   @media (max-width: 767px) {
-    .next {
+    /* The cat's ears rise into this row on a phone, so only the first two cells stay */
+    .hero-meta > :nth-child(n + 3) {
+      display: none;
+    }
+
+    .hero-foot {
+      row-gap: 1.5rem;
+    }
+
+    .hero-foot > * {
+      grid-column: 1 / -1;
+      padding-left: 0;
+    }
+
+    .next-slot {
       grid-template-columns: 2.5rem auto minmax(0, 1fr);
       gap: 0.75rem;
+    }
+
+    .ghost {
+      display: none;
+    }
+
+    .community-foot {
+      row-gap: 1.5rem;
+    }
+
+    .community-foot .lede,
+    .community-action {
+      grid-column: 1 / -1;
+      justify-content: flex-start;
+      padding-inline: var(--cell);
     }
   }
 </style>

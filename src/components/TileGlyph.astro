@@ -1,0 +1,86 @@
+---
+// A small box of panes cycling through the same four layouts as WindowDemo: halves, thirds,
+// main + stack, quarters. CSS only, and drawn in currentColor so it inverts with the row's hover wipe.
+// Rests on main + stack, WindowDemo's opening layout, when motion is reduced.
+---
+
+<span class="glyph" aria-hidden="true">
+  <i></i>
+  <i></i>
+  <i></i>
+  <i></i>
+</span>
+
+<style>
+  .glyph {
+    position: relative;
+    display: block;
+    width: min(100%, 11rem);
+    aspect-ratio: 16 / 9;
+    border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+  }
+
+  i {
+    position: absolute;
+    border: 1px solid color-mix(in srgb, currentColor 60%, transparent);
+    background: color-mix(in srgb, currentColor 10%, transparent);
+    background-clip: padding-box;
+    animation: 16s var(--ease-out) infinite;
+  }
+
+  i:nth-child(1) {
+    inset: 0 auto auto 0;
+    width: 60%;
+    height: 100%;
+    animation-name: pane-1;
+  }
+
+  i:nth-child(2) {
+    inset: 0 auto auto 60%;
+    width: 40%;
+    height: 50%;
+    animation-name: pane-2;
+  }
+
+  i:nth-child(3) {
+    inset: 50% auto auto 60%;
+    width: 40%;
+    height: 50%;
+    animation-name: pane-3;
+  }
+
+  i:nth-child(4) {
+    inset: 50% auto auto 50%;
+    width: 50%;
+    height: 50%;
+    opacity: 0;
+    animation-name: pane-4;
+  }
+
+  /* Each layout holds for 20% of the loop and takes 5% to move to the next */
+  @keyframes pane-1 {
+    0%, 20%, 100% { left: 0; top: 0; width: 50%; height: 100%; }
+    25%, 45% { left: 0; top: 0; width: 33.33%; height: 100%; }
+    50%, 70% { left: 0; top: 0; width: 60%; height: 100%; }
+    75%, 95% { left: 0; top: 0; width: 50%; height: 50%; }
+  }
+
+  @keyframes pane-2 {
+    0%, 20%, 100% { left: 50%; top: 0; width: 50%; height: 100%; }
+    25%, 45% { left: 33.33%; top: 0; width: 33.33%; height: 100%; }
+    50%, 70% { left: 60%; top: 0; width: 40%; height: 50%; }
+    75%, 95% { left: 50%; top: 0; width: 50%; height: 50%; }
+  }
+
+  @keyframes pane-3 {
+    0%, 20%, 100% { left: 75%; top: 0; width: 25%; height: 100%; opacity: 0; }
+    25%, 45% { left: 66.66%; top: 0; width: 33.34%; height: 100%; opacity: 1; }
+    50%, 70% { left: 60%; top: 50%; width: 40%; height: 50%; opacity: 1; }
+    75%, 95% { left: 0; top: 50%; width: 50%; height: 50%; opacity: 1; }
+  }
+
+  @keyframes pane-4 {
+    0%, 70%, 100% { opacity: 0; }
+    75%, 95% { opacity: 1; }
+  }
+</style>

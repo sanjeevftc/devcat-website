@@ -25,7 +25,8 @@
 
   --frame: 8px;
   --gutter: clamp(20px, 3vw, 48px);
-  --section: clamp(72px, 9vw, 144px);
+  --section: clamp(56px, 6vw, 96px);
+  --cell: 0.75rem; /* how far text sits off a drawn column line */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --header-h: 56px;
 }
@@ -60,8 +61,9 @@ body::before {
   inset: 0;
   z-index: -1;
   background:
+    /* 100%, not 100vw: 100vw includes a classic scrollbar and would pull the lines off the .grid columns */
     linear-gradient(to right, var(--line) 1px, transparent 1px) calc(var(--gutter) - 1px) 0 /
-      calc((100vw - 2 * var(--gutter)) / 4) 100%,
+      calc((100% - 2 * var(--gutter)) / 4) 100%,
     radial-gradient(90% 60% at 85% -10%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
     radial-gradient(70% 60% at 0% 110%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%);
 }
@@ -131,6 +133,29 @@ a {
   max-width: 34ch;
   font-size: var(--step-1);
   line-height: 1.4;
+}
+
+/* The columns drawn by body::before, as a real layout grid. No gap, so cells start on the lines.
+   :where() keeps these at zero specificity so a component can override the padding. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+:where(.grid) > :where(*) {
+  min-width: 0;
+}
+
+:where(.grid) > :where(:not(:first-child)) {
+  padding-left: var(--cell);
+}
+
+/* Sizes a headline from its character count so it fills its container at any width. Needs --len
+   on the element and container-type: inline-size on a parent. Big Shoulders at wght 700 measures
+   0.393em per uppercase character on the openspace title; 0.4 leaves a small margin for wider
+   names. --fit-cap stops short, wide windows from pushing everything else below the fold. */
+.fit-title {
+  font-size: min(calc(100cqw / (var(--len) * 0.4)), var(--fit-cap, 50svh));
 }
 
 /* Ruled section heading: [01] Apps */
@@ -278,9 +303,17 @@ a {
     --frame: 4px;
   }
 
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  :where(.grid) > :where(:nth-child(odd)) {
+    padding-left: 0;
+  }
+
   body::before {
     background-size:
-      calc((100vw - 2 * var(--gutter)) / 2) 100%,
+      calc((100% - 2 * var(--gutter)) / 2) 100%,
       auto,
       auto;
   }

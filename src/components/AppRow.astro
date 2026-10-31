@@ -1,4 +1,5 @@
 ---
+import TileGlyph from './TileGlyph.astro';
 import { platformNames, type App, type Platform } from '../data/apps';
 
 interface Props {
@@ -10,24 +11,26 @@ const { app, index } = Astro.props;
 const platforms = (Object.keys(app.downloads) as Platform[]).map((p) => platformNames[p]);
 ---
 
-<a class="row" href={`/apps/${app.slug}`} style={`--accent:${app.accent}`}>
-  <span class="label num">{String(index + 1).padStart(2, '0')}</span>
-  <span class="name display">{app.name}</span>
-  <span class="job">{app.tagline}</span>
-  <span class="label meta">
-    <span>{platforms.join(' · ')}</span>
-    <span>{app.status}</span>
+<a class="row grid" href={`/apps/${app.slug}`} style={`--accent:${app.accent}`}>
+  <span class="lead">
+    <span class="label num">{String(index + 1).padStart(2, '0')}</span>
+    <span class="name display">{app.name}</span>
   </span>
-  <span class="arrow" aria-hidden="true">→</span>
+  <span class="job">{app.tagline}</span>
+  <span class="preview">{app.preview === 'tiling' && <TileGlyph />}</span>
+  <span class="end">
+    <span class="label meta">
+      <span>{platforms.join(' · ')}</span>
+      <span>{app.status}</span>
+    </span>
+    <span class="arrow" aria-hidden="true">→</span>
+  </span>
 </a>
 
 <style>
   .row {
     position: relative;
-    display: grid;
-    grid-template-columns: 3.5rem minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 0.8fr) 2rem;
     align-items: center;
-    gap: 1.5rem;
     padding-block: clamp(20px, 2.6vw, 36px);
     border-bottom: 1px solid var(--line-strong);
     isolation: isolate;
@@ -46,8 +49,21 @@ const platforms = (Object.keys(app.downloads) as Platform[]).map((p) => platform
     transition: transform 0.4s var(--ease-out);
   }
 
+  .lead {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  /* The cap keeps a nine-letter name inside one column just above the mobile breakpoint */
   .name {
-    font-size: var(--step-3);
+    font-size: min(var(--step-3), 6.8vw);
+  }
+
+  .end {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
   }
 
   .meta {
@@ -87,18 +103,21 @@ const platforms = (Object.keys(app.downloads) as Platform[]).map((p) => platform
 
   @media (max-width: 767px) {
     .row {
-      grid-template-columns: 2.5rem minmax(0, 1fr) 1.5rem;
-      gap: 0.75rem;
+      row-gap: 1rem;
     }
 
-    .job,
-    .meta {
-      grid-column: 2 / -1;
+    .lead,
+    .job {
+      grid-column: 1 / -1;
+      padding-left: 0;
     }
 
-    .arrow {
-      grid-column: 3;
-      grid-row: 1;
+    .name {
+      font-size: var(--step-3);
+    }
+
+    .preview {
+      padding-left: 0;
     }
   }
 </style>

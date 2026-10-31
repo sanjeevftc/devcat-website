@@ -25,11 +25,17 @@
   if (cat && matchMedia('(hover: hover)').matches) {
     const eyes = [...cat.querySelectorAll<SVGGElement>('.eye')];
     const pupils = [...cat.querySelectorAll<SVGRectElement>('.pupil')];
+    // Optional readout in the hero's top row. Stays hidden without a mouse or without JS.
+    const readout = document.querySelector<HTMLElement>('[data-cat-readout]');
+    const pad = (n: number) => String(Math.round(n)).padStart(4, '0');
     let frame = 0;
+
+    if (readout) readout.hidden = false;
 
     document.addEventListener('pointermove', (event) => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
+        if (readout) readout.textContent = `Watching x ${pad(event.clientX)} y ${pad(event.clientY)}`;
         eyes.forEach((eye, i) => {
           const box = eye.getBoundingClientRect();
           const dx = event.clientX - (box.left + box.width / 2);
@@ -48,7 +54,7 @@
   .hero-cat {
     position: absolute;
     right: var(--gutter);
-    bottom: 0;
+    bottom: var(--band-h, 0px); /* sits on the ticker band like a shelf */
     z-index: 0;
     height: 56%;
     max-width: calc(100% - 2 * var(--gutter));

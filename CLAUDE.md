@@ -29,7 +29,7 @@ There is no lint, test, or type-check script. `@astrojs/check` is not installed,
 
 Each app has an `accent` hex color (chosen from Catppuccin Mocha, listed in the comment in `apps.ts`). The `[slug].astro` page passes it to `Base.astro`, which sets `--accent` on `<main>`; `AppRow.astro` sets it inline on the row. Everything else re-tints from that one variable (see below).
 
-The only app-specific markup is the `WindowDemo` section, gated by `app.slug === 'openspace'` in `[slug].astro`.
+The only app-specific markup is the `WindowDemo` section, gated by `app.slug === 'openspace'` in `[slug].astro`, and the optional `preview` field in `apps.ts`, which picks a moving thumbnail for the home page row (`TileGlyph.astro`, CSS only).
 
 `src/data/site.ts` holds site-wide links. The Discord URL is still a placeholder.
 
@@ -37,7 +37,7 @@ The only app-specific markup is the `WindowDemo` section, gated by `app.slug ===
 
 `src/styles/global.css` defines the whole look from a handful of root variables: `--bg`, `--ink`, `--accent`, `--eye`. Derived tones (`--raised`, `--window`, `--muted`, `--line`, `--line-strong`) are computed with `color-mix()` from those, so overriding `--accent` on any element re-colors its subtree. Do not hard-code colors in components; derive from these variables.
 
-Global utility classes defined there and used across pages: `.wrap`, `.section`, `.section-head`, `.display`, `.label`, `.lede`, `.key` / `.key--accent` / `.key--off` (keycap buttons), `.lamp` / `.lamp--on` (status dot), `.plate` (bordered panel with crosshair corners), `.reveal` (CSS-only load-in, staggered by `--i`). Fonts are self-hosted via `@fontsource-variable` imports in `Base.astro`.
+Global utility classes defined there and used across pages: `.grid` (the four columns drawn by `body::before` as a real layout grid, two on mobile; lay new sections out on it so content lands on the lines), `.fit-title` (sizes a headline to its container from a `--len` character count), `.wrap`, `.section`, `.section-head`, `.display`, `.label`, `.lede`, `.key` / `.key--accent` / `.key--off` (keycap buttons), `.lamp` / `.lamp--on` (status dot), `.plate` (bordered panel with crosshair corners), `.reveal` (CSS-only load-in, staggered by `--i`). Fonts are self-hosted via `@fontsource-variable` imports in `Base.astro`.
 
 ### The cat
 
@@ -45,7 +45,7 @@ One SVG cat shape is drawn in three places and must stay visually identical: `Ca
 
 ### Client-side JS
 
-Only three components ship scripts, all plain `<script>` tags in `.astro` files (no framework): `HeroCat` (pupil tracking), `InstallPanel` (detects the visitor's OS and moves that platform to the top), `WindowDemo` (layout switcher, keys 1 to 4). Everything else, including animations and the load-in reveal, is CSS so content never depends on JS.
+Only three components ship scripts, all plain `<script>` tags in `.astro` files (no framework): `HeroCat` (pupil tracking and the cursor readout in the hero's top row), `InstallPanel` (detects the visitor's OS and moves that platform to the top), `WindowDemo` (layout switcher, keys 1 to 4). Everything else, including animations and the load-in reveal, is CSS so content never depends on JS.
 
 ### Conventions
 

@@ -2,7 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import InstallPanel from '../../components/InstallPanel.astro';
 import WindowDemo from '../../components/WindowDemo.astro';
-import { apps, type App } from '../../data/apps';
+import { apps, platformNames, type App, type Platform } from '../../data/apps';
 
 export function getStaticPaths() {
   return apps.map((app) => ({ params: { slug: app.slug }, props: { app } }));
@@ -10,18 +10,21 @@ export function getStaticPaths() {
 
 const { app } = Astro.props as { app: App };
 const index = apps.indexOf(app);
+const platforms = (Object.keys(app.downloads) as Platform[]).map((p) => platformNames[p]);
 ---
 
 <Base title={`${app.name} — ${app.tagline}`} description={`${app.tagline} ${app.summary}`} accent={app.accent}>
   <section class="hero wrap">
-    <div class="hero-meta label reveal">
-      <span>#{String(index + 1).padStart(2, '0')} · {app.tagline}</span>
+    <div class="hero-meta grid label reveal">
+      <span>#{String(index + 1).padStart(2, '0')}</span>
+      <span>{app.tagline}</span>
+      <span>{platforms.join(' + ')}</span>
       <span class:list={['lamp', { 'lamp--on': app.status === 'Available' }]}>{app.status}</span>
     </div>
-    <h1 class="display reveal" style="--i:1">{app.name}</h1>
-    <div class="hero-foot reveal" style="--i:2">
+    <h1 class="display fit-title reveal" style={`--i:1;--len:${app.name.length}`}>{app.name}</h1>
+    <div class="hero-foot grid reveal" style="--i:2">
       <p class="lede">{app.summary}</p>
-      <a class="key key--accent" href="#install">{app.status === "Available" ? `Get ${app.name}` : "Release status"} ↓</a>
+      <div class="hero-action"><a class="key key--accent" href="#install">{app.status === "Available" ? `Get ${app.name}` : "Release status"} ↓</a></div>
     </div>
   </section>
 
@@ -35,19 +38,22 @@ const index = apps.indexOf(app);
 
   <section class="section wrap">
     <div class="section-head label">
-      <span><span class="num">[01]</span> What it does</span>
+      <span><span class="num">[01]</span> Features</span>
     </div>
-    <ul class="features">
-      {
-        app.features.map((feature, i) => (
-          <li>
-            <span class="label">{String(i + 1).padStart(2, '0')}</span>
-            <h2>{feature.title}</h2>
-            <p>{feature.body}</p>
-          </li>
-        ))
-      }
-    </ul>
+    <div class="what grid">
+      <h2 class="display">What it does.</h2>
+      <ul class="features">
+        {
+          app.features.map((feature, i) => (
+            <li>
+              <span class="label">{String(i + 1).padStart(2, '0')}</span>
+              <h3>{feature.title}</h3>
+              <p>{feature.body}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
   </section>
 
   <section class="section wrap install-section" id="install">
@@ -60,45 +66,55 @@ const index = apps.indexOf(app);
 
 <style>
   .hero {
+    container-type: inline-size;
     display: grid;
     gap: clamp(24px, 3vw, 40px);
     padding-block: clamp(24px, 3vw, 40px) clamp(40px, 5vw, 72px);
   }
 
   .hero-meta {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 0.5rem 1rem;
+    row-gap: 0.5rem;
   }
 
   h1 {
-    font-size: clamp(4.5rem, 21vw, 24rem);
+    --fit-cap: 52svh;
     line-height: 0.8;
   }
 
   .hero-foot {
-    display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: clamp(1.5rem, 3vw, 3rem);
+  }
+
+  .hero-foot .lede {
+    grid-column: span 2;
+  }
+
+  .hero-action {
+    grid-column: 4;
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  h2 {
+    font-size: var(--step-3);
   }
 
   .features {
+    grid-column: span 3;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: clamp(24px, 3vw, 48px);
     padding: 0;
     margin: 0;
     list-style: none;
   }
 
-  .features h2 {
-    margin-top: 1.25rem;
+  /* li padding, not a gap, so each item starts on its column line */
+  .features li {
+    padding-inline: var(--cell);
   }
 
-  h2 {
-    margin-block: 2rem 0.5rem;
+  h3 {
+    margin-block: 1.25rem 0.5rem;
     font-size: var(--step-1);
     font-weight: 500;
   }
@@ -112,12 +128,36 @@ const index = apps.indexOf(app);
   }
 
   @media (max-width: 767px) {
+    .hero-foot {
+      row-gap: 1.5rem;
+    }
+
+    .hero-foot .lede,
+    .hero-action {
+      grid-column: 1 / -1;
+      justify-content: flex-start;
+    }
+
+    .what {
+      row-gap: 1.5rem;
+    }
+
+    h2,
+    .features {
+      grid-column: 1 / -1;
+    }
+
     .features {
       grid-template-columns: minmax(0, 1fr);
     }
 
+    .features li {
+      padding-inline: 0;
+    }
+
     .features li + li {
       padding-top: 1.5rem;
+      margin-top: 1.5rem;
       border-top: 1px solid var(--line-strong);
     }
   }

@@ -12,6 +12,8 @@ export interface App {
   // Each app gets its own color for its row hover and its page. Pick from Catppuccin Mocha:
   // mauve #cba6f7, teal #94e2d5, peach #fab387, sapphire #74c7ec, green #a6e3a1, pink #f5c2e7, red #f38ba8
   accent: string;
+  // Optional moving thumbnail for the app's home page row.
+  preview?: 'tiling';
   version: string | null;
   downloads: Record<Platform, string | null>;
   features: { title: string; body: string }[];
@@ -31,6 +33,7 @@ export const apps: App[] = [
     summary: 'Put every window where you want it, without dragging it there.',
     status: 'In development',
     accent: '#cba6f7',
+    preview: 'tiling',
     version: null,
     downloads: { mac: null, windows: null },
     features: [

@@ -9,7 +9,7 @@ const { app } = Astro.props;
 const platforms = Object.keys(app.downloads) as Platform[];
 ---
 
-<div class="install">
+<div class="install grid">
   <div class="platforms" data-platforms>
     {
       platforms.map((platform) => {
@@ -78,9 +78,18 @@ const platforms = Object.keys(app.downloads) as Platform[];
 <style>
   .install {
     display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-    gap: clamp(32px, 5vw, 80px);
+    row-gap: clamp(32px, 5vw, 80px);
     align-items: start;
+  }
+
+  /* Columns 1-2 and 3-4, with the plate's edge on the middle line */
+  .platforms,
+  .spec {
+    grid-column: span 2;
+  }
+
+  .platforms {
+    padding-right: clamp(32px, 5vw, 80px);
   }
 
   .platform {
@@ -113,6 +122,7 @@ const platforms = Object.keys(app.downloads) as Platform[];
 
   .spec {
     display: grid;
+    padding-left: 0;
     margin: 0;
   }
 
@@ -147,8 +157,10 @@ const platforms = Object.keys(app.downloads) as Platform[];
   }
 
   @media (max-width: 899px) {
-    .install {
-      grid-template-columns: minmax(0, 1fr);
+    .platforms,
+    .spec {
+      grid-column: 1 / -1;
+      padding-right: 0;
     }
   }
 </style>
