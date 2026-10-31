@@ -40,6 +40,9 @@
 html {
   background: var(--bg);
   scroll-behavior: smooth;
+  /* The opening animations move things during load, and scroll anchoring would chase them, scrolling
+     the page by itself on reload. This site has no late-loading content for anchoring to protect. */
+  overflow-anchor: none;
   scroll-padding-top: calc(var(--header-h) + 24px);
   -webkit-text-size-adjust: 100%;
 }
@@ -358,6 +361,12 @@ a {
 .reveal {
   animation: rise 1s var(--ease-out) both;
   animation-delay: calc(var(--i, 0) * 100ms);
+}
+
+/* alive.ts adds this once a headline letter's width is measured, so weight changes can't reflow the line */
+.l.is-locked {
+  display: inline-block;
+  text-align: center;
 }
 
 /* A headline rising from behind a mask. Wrap the text: .mask > .mask-in. Masked top and bottom

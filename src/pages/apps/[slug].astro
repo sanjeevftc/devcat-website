@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import InstallPanel from '../../components/InstallPanel.astro';
 import WindowDemo from '../../components/WindowDemo.astro';
+import TitleWindow from '../../components/TitleWindow.astro';
 import { apps, platformNames, type App, type Platform } from '../../data/apps';
 
 export function getStaticPaths() {
@@ -10,6 +11,12 @@ export function getStaticPaths() {
 
 const { app } = Astro.props as { app: App };
 const index = apps.indexOf(app);
+// A window manager's title gets a window to resize
+const hasDemo = app.slug === 'openspace';
+const TitleStage = hasDemo ? TitleWindow : Fragment;
+
+// Section labels count up from the first section this app actually has
+const sectionLabel = (n: number) => `[${String(n + (hasDemo ? 1 : 0)).padStart(2, '0')}]`;
 const platforms = (Object.keys(app.downloads) as Platform[]).map((p) => platformNames[p]);
 ---
 
@@ -21,9 +28,15 @@ const platforms = (Object.keys(app.downloads) as Platform[]).map((p) => platform
       <span>{platforms.join(' + ')}</span>
       <span class:list={['lamp', { 'lamp--on': app.status === 'Available' }]}>{app.status}</span>
     </div>
-    <h1 class="display fit-title" style={`--len:${app.name.length}`}>
-      <span class="mask"><span class="mask-in">{app.name}</span></span>
-    </h1>
+    <TitleStage>
+      <h1 class="display fit-title" style={`--len:${app.name.length}`} aria-label={app.name} data-weight-letters="735">
+        <span class="mask" aria-hidden="true">
+          <span class="mask-in">
+            {[...app.name].map((letter) => <span class="l">{letter}</span>)}
+          </span>
+        </span>
+      </h1>
+    </TitleStage>
     <div class="hero-foot grid reveal" style="--i:8">
       <p class="lede">{app.summary}</p>
       <div class="hero-action"><a class="key key--accent" href="#install">{app.status === "Available" ? `Get ${app.name}` : "Release status"} ↓</a></div>
@@ -31,8 +44,11 @@ const platforms = (Object.keys(app.downloads) as Platform[]).map((p) => platform
   </section>
 
   {
-    app.slug === 'openspace' && (
+    hasDemo && (
       <section class="wrap demo-section reveal" style="--i:10">
+        <div class="section-head label">
+          <span><span class="num">[01]</span> Demo</span>
+        </div>
         <WindowDemo />
       </section>
     )
@@ -40,7 +56,7 @@ const platforms = (Object.keys(app.downloads) as Platform[]).map((p) => platform
 
   <section class="section wrap">
     <div class="section-head label">
-      <span><span class="num">[01]</span> Features</span>
+      <span><span class="num">{sectionLabel(1)}</span> Features</span>
     </div>
     <div class="what grid">
       <h2 class="display">What it does.</h2>
@@ -60,7 +76,7 @@ const platforms = (Object.keys(app.downloads) as Platform[]).map((p) => platform
 
   <section class="section wrap install-section" id="install">
     <div class="section-head label">
-      <span><span class="num">[02]</span> Install</span>
+      <span><span class="num">{sectionLabel(2)}</span> Install</span>
     </div>
     <InstallPanel app={app} />
   </section>
@@ -69,6 +85,7 @@ const platforms = (Object.keys(app.downloads) as Platform[]).map((p) => platform
 <style>
   .hero {
     container-type: inline-size;
+    overflow-x: clip; /* the title box's cursor enters and leaves from past the window's edge */
     display: grid;
     gap: clamp(24px, 3vw, 40px);
     padding-block: clamp(24px, 3vw, 40px) clamp(40px, 5vw, 72px);
@@ -139,6 +156,7 @@ const platforms = (Object.keys(app.downloads) as Platform[]).map((p) => platform
     .hero-action {
       grid-column: 1 / -1;
       justify-content: flex-start;
+      padding-left: 0;
     }
 
     .what {

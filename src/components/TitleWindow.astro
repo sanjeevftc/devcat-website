@@ -1,0 +1,223 @@
+---
+// A resizable box around a big title: four corner nodes joined by thin lines. On load a cursor drags it
+// out to full size, and afterwards any corner can be dragged, springing back on release. The behaviour
+// is in src/scripts/alive.ts. Without JS the box stays hidden and the title just sits at full size.
+const corners = ['tl', 'tr', 'bl', 'br'];
+---
+
+<div class="stage" data-title-window>
+  {/* Runs before first paint, so the title never flashes at full size before the opening shrinks it */}
+  <script is:inline>
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.currentScript.parentElement.dataset.intro = '';
+  </script>
+  <slot />
+  <div class="frame" data-frame aria-hidden="true" hidden>
+    <i class="edge edge--top"></i>
+    <i class="edge edge--right"></i>
+    <i class="edge edge--bottom"></i>
+    <i class="edge edge--left"></i>
+    {corners.map((corner) => <span class={`node node--${corner}`} data-corner={corner}></span>)}
+  </div>
+  {/* A div around the svg because the hidden attribute only works on HTML elements */}
+  <div class="cursor" data-cursor aria-hidden="true" hidden>
+    <svg viewBox="0 0 16 20">
+      <path d="M1 1v15l4-4 3 7 3-1-3-7h6z"></path>
+    </svg>
+  </div>
+</div>
+
+<style>
+  /* No text selection, so a press that just misses a corner doesn't highlight the title */
+  .stage {
+    position: relative;
+    user-select: none;
+  }
+
+  /* Its own layer while moving: scaled, not repainted, which matters at this size of type */
+  .stage:global(.is-resizing) > :global(h1) {
+    will-change: transform;
+  }
+
+  /* Starts small, top-left, for the cursor to drag out. Transforms don't affect layout, so the page
+     below keeps the title's full height from the first frame and nothing jumps. */
+  .stage[data-intro] > :global(h1) {
+    transform: scale(0.62);
+    transform-origin: 0 0;
+  }
+
+  /* Only the nodes take the mouse, so the title beneath still reacts to the cursor */
+  .frame {
+    position: absolute;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .edge {
+    position: absolute;
+    background: var(--accent);
+  }
+
+  .edge--top,
+  .edge--bottom {
+    right: 0;
+    left: 0;
+    height: 1px;
+  }
+
+  .edge--left,
+  .edge--right {
+    top: 0;
+    bottom: 0;
+    width: 1px;
+  }
+
+  .edge--top {
+    top: 0;
+    transform-origin: left;
+  }
+
+  .edge--right {
+    right: 0;
+    transform-origin: top;
+  }
+
+  .edge--bottom {
+    bottom: 0;
+    transform-origin: right;
+  }
+
+  .edge--left {
+    left: 0;
+    transform-origin: bottom;
+  }
+
+  .node {
+    position: absolute;
+    width: 11px;
+    height: 11px;
+    margin: -5px;
+    border: 1px solid var(--accent);
+    background: var(--bg);
+    pointer-events: auto;
+    touch-action: none; /* a drag on a phone resizes the box instead of scrolling the page */
+    transition:
+      transform 0.15s var(--ease-out),
+      background-color 0.15s var(--ease-out);
+  }
+
+  /* A finger-sized target around a small square */
+  .node::before {
+    content: '';
+    position: absolute;
+    inset: -16px;
+  }
+
+  .node--tl {
+    top: 0;
+    left: 0;
+    cursor: nwse-resize;
+  }
+
+  .node--tr {
+    top: 0;
+    right: 0;
+    cursor: nesw-resize;
+  }
+
+  .node--bl {
+    bottom: 0;
+    left: 0;
+    cursor: nesw-resize;
+  }
+
+  .node--br {
+    right: 0;
+    bottom: 0;
+    cursor: nwse-resize;
+  }
+
+  .node.is-held {
+    background: var(--accent);
+    transform: scale(1.25);
+  }
+
+  @media (hover: hover) {
+    .node:hover {
+      background: var(--accent);
+      transform: scale(1.25);
+    }
+  }
+
+  /* Opening: the corners pop in, then each line draws out from one to the next */
+  .frame.is-drawing .node {
+    animation: node-in 0.35s var(--ease-out) both;
+  }
+
+  .frame.is-drawing .node--tr {
+    animation-delay: 0.06s;
+  }
+
+  .frame.is-drawing .node--br {
+    animation-delay: 0.12s;
+  }
+
+  .frame.is-drawing .node--bl {
+    animation-delay: 0.18s;
+  }
+
+  .frame.is-drawing .edge--top,
+  .frame.is-drawing .edge--bottom {
+    animation: edge-across 0.55s var(--ease-out) 0.12s both;
+  }
+
+  .frame.is-drawing .edge--left,
+  .frame.is-drawing .edge--right {
+    animation: edge-down 0.55s var(--ease-out) 0.12s both;
+  }
+
+  @keyframes node-in {
+    from {
+      transform: scale(0);
+    }
+  }
+
+  @keyframes edge-across {
+    from {
+      transform: scaleX(0);
+    }
+  }
+
+  @keyframes edge-down {
+    from {
+      transform: scaleY(0);
+    }
+  }
+
+  .cursor {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 3;
+    width: 22px;
+    filter: drop-shadow(1px 2px 2px rgb(0 0 0 / 0.5));
+    pointer-events: none;
+    transition: scale 0.12s var(--ease-out);
+    transform-origin: 1px 1px;
+  }
+
+  .cursor svg {
+    display: block;
+    overflow: visible;
+  }
+
+  .cursor.is-pressed {
+    scale: 0.88;
+  }
+
+  .cursor path {
+    fill: var(--ink);
+    stroke: var(--bg);
+    stroke-width: 1;
+    stroke-linejoin: round;
+  }
+</style>

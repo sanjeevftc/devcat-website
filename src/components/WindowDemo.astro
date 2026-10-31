@@ -123,6 +123,13 @@ const boxStyle = (box?: number[]) =>
   .desk {
     position: relative;
     aspect-ratio: 16 / 9;
+    /* Stays full width but gets shorter on smaller screens, so the section label, the whole desk and
+       the keys fit in one view: the sticky header, the label and its margin, the keys and their
+       margin, and a little air. */
+    --around: calc(var(--header-h) + 7px + 1.8rem + clamp(32px, 4vw, 56px) + 1.5rem + 48px + 1.5rem);
+    width: 100%; /* or the ratio would shrink its width along with its height */
+    min-height: 16rem;
+    max-height: calc(100svh - var(--around));
     padding: 0;
     background:
       linear-gradient(to right, var(--line) 1px, transparent 1px) 0 0 / 8.333% 100%,
@@ -212,9 +219,17 @@ const boxStyle = (box?: number[]) =>
     color: var(--accent-ink);
   }
 
+  /* The caption drops below the keys here, taking another row */
+  @media (max-width: 1099px) {
+    .desk {
+      --around: calc(var(--header-h) + 7px + 1.8rem + clamp(32px, 4vw, 56px) + 1.5rem + 48px + 3.5rem);
+    }
+  }
+
   @media (max-width: 767px) {
     .desk {
       aspect-ratio: 4 / 3;
+      max-height: none;
     }
 
     .keys {

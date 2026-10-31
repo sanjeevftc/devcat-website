@@ -162,12 +162,6 @@ const headlineText = headline.map(({ word }) => word).join(' ');
     font-style: normal;
   }
 
-  /* alive.ts adds this once each letter's width is measured, which stops weight changes reflowing the line */
-  .l:global(.is-locked) {
-    display: inline-block;
-    text-align: center;
-  }
-
 
   .hero-foot {
     align-items: center;
