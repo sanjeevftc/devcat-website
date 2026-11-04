@@ -110,9 +110,11 @@ const platforms = (Object.keys(app.downloads) as Platform[]).map((p) => platform
   }
 
   .hero-action {
-    grid-column: 4;
+    grid-column: 3;
     display: flex;
     justify-content: flex-end;
+    position: relative;
+    left: -100%;
   }
 
   h2 {
@@ -157,6 +159,7 @@ const platforms = (Object.keys(app.downloads) as Platform[]).map((p) => platform
       grid-column: 1 / -1;
       justify-content: flex-start;
       padding-left: 0;
+      left: 0;
     }
 
     .what {

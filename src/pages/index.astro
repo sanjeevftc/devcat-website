@@ -58,7 +58,7 @@ const headlineText = headline.map(({ word }) => word).join(' ');
     </h1>
     <div class="hero-foot grid reveal" style="--i:11">
       <p class="lede">devcat is a growing suite of qol apps for your computer</p>
-      <div><a class="key key--accent" href="#apps">Browse the apps ↓</a></div>
+      <div class="browse-action"><a class="key key--accent" href="#apps">Browse the apps ↓</a></div>
     </div>
     <div class="ticker label" aria-hidden="true">
       <div class="ticker-track">
@@ -86,7 +86,6 @@ const headlineText = headline.map(({ word }) => word).join(' ');
           <span class="label">Next app. Not announced yet.</span>
           <Cat mood="asleep" class="shelf-cat" />
         </div>
-        <span class="ghost display" aria-hidden="true">???</span>
       </div>
     </div>
   </section>
@@ -342,10 +341,12 @@ const headlineText = headline.map(({ word }) => word).join(' ');
   }
 
   .community-action {
-    grid-column: 4;
+    grid-column: 3;
     display: flex;
     justify-content: flex-end;
     padding-right: var(--cell);
+    position: relative;
+    left: -100%;
   }
 
   /* A cat peeking over the section rule just past the label, above the headline */
@@ -386,6 +387,10 @@ const headlineText = headline.map(({ word }) => word).join(' ');
     }
   }
 
+  .browse-action {
+    grid-column: 2 / span 2;
+  }
+
   @media (max-width: 767px) {
     /* The cat's ears rise into this row on a phone, so only the first two cells stay */
     .hero-meta > :nth-child(n + 3) {
@@ -416,10 +421,12 @@ const headlineText = headline.map(({ word }) => word).join(' ');
     }
 
     .community-foot .lede,
+    .browse-action,
     .community-action {
       grid-column: 1 / -1;
       justify-content: flex-start;
       padding-inline: var(--cell);
+      left: 0;
     }
   }
 </style>

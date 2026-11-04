@@ -901,7 +901,7 @@ function initFooterAura(motion: boolean) {
       if (catD2 < catReach) alpha *= Math.max(0, Math.sqrt(catD2) / catRadius - 1) * 2;
 
       // Whole pixels only, which is what keeps every square crisp
-      const size = Math.max(1, Math.round(p.size * sizeScale * (0.84 + 0.26 * near)));
+      const size = Math.max(1, Math.round(p.size * 3 * sizeScale * (0.84 + 0.26 * near)));
       p.nextX = Math.round(x - size / 2);
       p.nextY = Math.round(y - size / 2);
       p.nextSize = size;
@@ -916,11 +916,13 @@ function initFooterAura(motion: boolean) {
     // Purple and teal are close in value, so the near side gets a keyline in the background colour. It
     // cuts each pixel out of the letters behind it, and over the empty background it can't be seen. All
     // of them go first, so none clips a neighbour.
+
+    // pixel borders (removed)
     front.fillStyle = colours[3];
     for (let i = 0; i < MAX_PIXELS; i++) {
       const p = pixels[i];
       if (!p.nextSize || p.nextAlpha <= 0.01 || p.nextOn !== front) continue;
-      front.globalAlpha = p.nextAlpha;
+      front.globalAlpha = p.nextAlpha * 0.7;
       front.fillRect(p.nextX - HALO, p.nextY - HALO, p.nextSize + HALO * 2, p.nextSize + HALO * 2);
     }
 
